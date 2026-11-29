@@ -12,6 +12,7 @@ export default function Credits() {
       <li><a href="https://commons.wikimedia.org/wiki/File:Chetwode_ima_Dehradun.jpg">Chetwode Building, Indian Military Academy</a> Â· Freakbad 091207, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Re-encoded as WebP and cropped in the interface.</li>
       <li><a href="https://commons.wikimedia.org/wiki/File:Multinational_fighters_fly_in_formation_during_Tarang_Shakti_26_(9983879).jpg">Tarang Shakti 26 aircraft formation</a> · A1C Nathaniel Jackson, U.S. Air Force, U.S. public domain</li>
       <li><a href="https://commons.wikimedia.org/wiki/File:The_President,_Smt._Pratibha_Devisingh_Patil_reviewing_the_Passing_Out_Parade_Spring_Term_2011,_Indian_Military_Academy,_at_Dehradun,_Uttarakhand_on_June_11,_2011.jpg">IMA passing-out parade at Chetwode Building</a> · President Secretariat via Press Information Bureau, GODL–India</li>
+      <li>The cinematic opening aircraft, cloud plate and AFCAT formation are original generated artwork. Documentary aviation and academy photographs are credited above.</li>
     </ul>
     <p>Licensed Indian aviation photographs appear under the <a href="https://data.gov.in/government-open-data-license-india">Government Open Data License â€“ India</a>. Photographs are cropped for display.</p>
   </main>

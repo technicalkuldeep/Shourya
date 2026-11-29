@@ -1,0 +1,23 @@
+﻿.application-details { display:grid; gap:.95rem; overflow:auto; max-height:62dvh; padding:0 6px .75rem 1px; }
+.application-detail-header,.application-vault-bar { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; }
+.application-details section { border-top:1px solid var(--line); padding-top:.65rem; }
+.application-details section h3 { margin:0 0 .45rem; font-size:.95rem; }
+.application-details dl,.application-performance > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem 1rem; margin:0; }
+.application-details dt { font-size:.79rem; color:var(--muted); }
+.application-details dd { margin:.18rem 0 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.application-performance summary { cursor:pointer; padding:.45rem 0; font-weight:550; }
+.application-performance > div { grid-template-columns:repeat(3,minmax(0,1fr)); margin:.4rem 0; }
+.application-credentials { margin-top:.75rem; padding:.65rem; border:1px solid var(--line); border-radius:7px; }
+.application-vault-bar { justify-content:space-between; }
+.application-vault-bar > span { display:inline-flex; align-items:center; gap:.4rem; font-size:.84rem; }
+.application-vault-editor { display:grid; gap:.55rem; margin-top:.55rem; }
+.application-vault-editor label { display:grid; gap:.2rem; font-size:.82rem; }
+.application-vault-editor input { min-height:38px; width:100%; background:var(--surface); color:inherit; padding:.4rem .6rem; border:1px solid var(--line); border-radius:7px; }
+.application-secret { display:flex; align-items:center; gap:.3rem; }
+.application-credential-values > div { display:flex; align-items:center; gap:.45rem; margin:.35rem 0; font-size:.84rem; }
+.application-secret-value { flex:1; min-width:0; overflow-wrap:anywhere; }
+.application-credentials [role="status"] { margin:.35rem 0 0; font-size:.8rem; }
+@media(max-width:700px) { .application-details dl,.application-performance > div { grid-template-columns:1fr; } }
+.application-entry label.application-credential-option { display:flex; flex-direction:row; align-items:center; gap:.5rem; }
+.application-entry label.application-credential-option input { width:1rem; min-height:1rem; }
+.application-details dd .text-link { display:inline-flex; align-items:center; gap:.25rem; }

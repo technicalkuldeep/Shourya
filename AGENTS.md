@@ -20,3 +20,11 @@ Use the active examination scope for learner syllabus and progress, preserve com
 ## Phase 3
 
 The public home page reuses the learner Overview composition with labelled illustrative inputs. Keep account records on protected routes. Use the active exam as the default scope for private mock and activity analytics. Preserve planned and actual completion keys when describing historical preparation. External result URLs are optional links, and mock results remain account-owned.
+
+## Phase 3.1
+
+Use the public root for the preparation product only. The recruitment workspace requires an explicitly bound owner ID and a verified session. Keep all recruitment queries owner-scoped and separate from preparation. Credential inputs and storage remain disabled until the complete secure vault lifecycle can be verified.
+
+## Phase 3.3
+
+Exam Applications is available to every authenticated account. Derive its private scope from the verified stable account ID and preserve legacy owner keys. Keep credentials separate from ordinary metadata queries and CSV. Vault encryption runs in the browser. Production activation requires a separate security review and explicit server-side release switch.

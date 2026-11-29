@@ -3,17 +3,17 @@
 import * as Dialog from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
-export function WorkspaceDialog({ open, onOpenChange, title, children }: {
+export function WorkspaceDialog({ open, onOpenChange, title, children, restoreFocus, className }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  children: React.ReactNode
+  children: React.ReactNode; restoreFocus?: () => void; className?: string
 }) {
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content" aria-describedby={undefined} onOpenAutoFocus={event => {
-        const input = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector("input") : null
+      <Dialog.Content className={className ? "dialog-content " + className : "dialog-content"} aria-describedby={undefined} onCloseAutoFocus={restoreFocus ? event => { event.preventDefault(); restoreFocus() } : undefined} onOpenAutoFocus={event => {
+        const input = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector<HTMLInputElement>('input:not([type="hidden"]):not([disabled])') : null
         if (input) { event.preventDefault(); input.focus() }
       }}>
         <div className="dialog-header"><Dialog.Title>{title}</Dialog.Title>

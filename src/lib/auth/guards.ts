@@ -9,7 +9,8 @@ export const currentAccount = cache(async () => {
   const session = await auth()
   if (!session?.accountId) return null
   const account = await findAccount(session.accountId)
-  if (account?.authMethod === "password" && (session.accountVersion !== account.sessionVersion || !account.emailVerifiedAt)) return null
+  if (account?.authMethod === "password" && (!account.emailVerifiedAt || typeof session.accountVersion !== "number")) return null
+  if (account && (session.accountVersion ?? 0) !== (account.sessionVersion ?? 0)) return null
   return account
 })
 

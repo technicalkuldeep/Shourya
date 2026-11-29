@@ -11,7 +11,7 @@ export async function workspace() {
   const profile = await db.findOne({ owner, kind: "profile" }).lean()
   const timezone = account.preferences.timezone
   const today = groupDate(new Date(), timezone)
-  return { account, owner, db, profile, timezone, today }
+  return { account, owner, db, profile, timezone, today, preparationStart: account.preparationStartDate }
 }
 
 export async function catalogue() {
@@ -21,25 +21,26 @@ export async function catalogue() {
   return { exams, variants, subjects, categories, chapters: applyChapterOrder(chapters, subjects), illustrations, providers, mappings }
 }
 
-export async function analytics(owner: string, today: string, period = 30) {
+export async function analytics(owner: string, today: string, period = 30, preparationStart?: string) {
   const db = await preparationStore()
-  const start = shiftDate(today, -29)
+  const from = (day: string) => preparationStart && preparationStart > day ? preparationStart : day
+  const start = from(shiftDate(today, -29))
   const [study, practice, objectives, days, recent] = await Promise.all([
     db.aggregate<{ _id: string; minutes: number }>([
       { $match: { owner, kind: "session", archived: false, "data.state": "finished", day: { $gte: start, $lte: today } } },
       { $group: { _id: "$day", minutes: { $sum: "$data.minutes" } } },
     ]),
     db.aggregate<{ _id: string; attempted: number; correct: number }>([
-      { $match: { owner, kind: "practice", archived: false, day: { $gte: shiftDate(today, 1 - period), $lte: today } } },
+      { $match: { owner, kind: "practice", archived: false, day: { $gte: from(shiftDate(today, 1 - period)), $lte: today } } },
       { $group: { _id: "$day", attempted: { $sum: "$data.attempted" }, correct: { $sum: "$data.correct" } } },
     ]),
-    db.countDocuments({ owner, kind: "objective", archived: false, day: today, "data.percent": 100 }),
-    db.distinct("day", { owner, archived: false, $or: [
+    db.countDocuments({ owner, kind: "objective", archived: false, day: { $eq: today, ...(preparationStart ? { $gte: preparationStart } : {}) }, "data.percent": 100 }),
+    db.distinct("day", { owner, archived: false, ...(preparationStart ? { day: { $gte: preparationStart, $lte: today } } : {}), $or: [
       { kind: "session", "data.state": "finished", "data.minutes": { $gte: 1 } },
       { kind: "practice", "data.attempted": { $gt: 0 } },
       { kind: "event", "data.type": { $in: ["Chapter checklist completed", "Resource completed"] } },
     ] }),
-    listRecords(owner, { kind: "event" }, 8),
+    preparationStart ? db.find({ owner, kind: "event", day: { $gte: preparationStart, $lte: today } }).sort({ createdAt: -1 }).limit(8).lean() : listRecords(owner, { kind: "event" }, 8),
   ])
   const attempts = practice.reduce((sum, row) => sum + row.attempted, 0)
   const correct = practice.reduce((sum, row) => sum + row.correct, 0)

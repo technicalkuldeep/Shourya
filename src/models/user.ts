@@ -10,6 +10,7 @@ type Account = {
   emailVerifiedAt?: Date
   passwordUpdatedAt?: Date
   sessionVersion?: number
+  preparationStartDate?: string
   authMethod?: "google" | "password"
   name: string
   image?: string
@@ -27,6 +28,7 @@ const schema = new Schema<Account>({
   passwordHash: { type: String, select: false },
   emailVerifiedAt: Date,
   passwordUpdatedAt: Date,
+  preparationStartDate: String,
   sessionVersion: Number,
   authMethod: { type: String, enum: ["google", "password"] },
   name: { type: String, required: true },

@@ -21,3 +21,7 @@ Use the exam strip for imagery and countdown context. Keep the overview header c
 ## Phase 3 composition
 
 Use editorial typography and one large aviation image on the public entry. Keep product framing separate from private data. Overview combines an asymmetric examination strip, a grouped study agenda and a narrow metrics/subject rail. Use flat ruled sections for working data and reserve elevated surfaces for focus and dialogs.
+
+## Phase 3.1
+
+Use a distinct image frame beside the public headline and a responsive browser frame for selectable product views. The private tracker uses compact summaries, sticky table columns and a mobile list. Retain native controls, focus restoration and reduced-motion behavior.

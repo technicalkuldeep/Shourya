@@ -344,9 +344,9 @@ export async function PlannerWorkspace({ query, journal = false }: { query: Quer
 }
 
 export async function AnalyticsWorkspace({ query }: { query: Query }) {
-  const { owner, today } = await workspace()
+  const { account, owner, today } = await workspace()
   const period = query.period === "7" ? 7 : query.period === "1" ? 1 : 30
-  const metrics = await analytics(owner, today, period)
+  const metrics = await analytics(owner, today, period, account.preparationStartDate)
   return <div className="prep-stack"><header className="page-heading"><h1>Analytics</h1><p>Preparation activity and recorded practice.</p></header>
     <nav className="prep-tabs" aria-label="Practice reporting period">
       {[1, 7, 30].map(days => <Link key={days} href={"/dashboard/analytics?period=" + days} aria-current={period === days ? "page" : undefined}>{days === 1 ? "Practice today" : "Practice · Last " + days + " days"}</Link>)}

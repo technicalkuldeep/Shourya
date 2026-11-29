@@ -2,14 +2,15 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { calendarDays } from "@/lib/preparation/performance"
 import { dateKey, shiftDate } from "@/lib/preparation/rules"
-import { targetStreak } from "@/lib/preparation/phase22"
+import { preparationFrom, targetStreak } from "@/lib/preparation/phase22"
 import { workspace } from "@/services/preparation/read"
 import { mockRecords } from "@/services/preparation/performance"
 import { sharedOwner } from "@/services/preparation/store"
 
-export async function HistoricalCalendar({ month, day }: { month?: string; day?: string }) {
+export async function HistoricalCalendar({ month, day, historical = false }: { month?: string; day?: string; historical?: boolean }) {
   const ws = await workspace()
   const start = dateKey.safeParse((month ?? "") + "-01").data ?? ws.today.slice(0, 7) + "-01"
+  const periodStart = historical ? undefined : ws.preparationStart
   const monthKey = start.slice(0, 7)
   const days = calendarDays(monthKey)
   const end = days[days.length - 1]
@@ -17,7 +18,7 @@ export async function HistoricalCalendar({ month, day }: { month?: string; day?:
   const [rows, tests, subjects, streakRows] = await Promise.all([
     ws.db.find({ owner: ws.owner, kind: "objective", "data.state": { $ne: "cancelled" },
       $or: [{ day: { $gte: start, $lte: end } }, { "data.completedDay": selected }, { "data.missedDays": { $elemMatch: { $gte: start, $lte: end } } }] }).sort({ day: 1 }).lean(),
-    mockRecords(ws.owner, { start, end }),
+    mockRecords(ws.owner, { start: preparationFrom(start, periodStart), end }),
     ws.db.find({ owner: sharedOwner, kind: "subject" }).select({ id: 1, name: 1 }).lean(),
     ws.db.aggregate<{ _id: string; total: number; done: number }>([
       { $match: { owner: ws.owner, kind: "objective", "data.state": { $ne: "cancelled" }, day: { $lte: ws.today } } },
@@ -28,6 +29,7 @@ export async function HistoricalCalendar({ month, day }: { month?: string; day?:
         day: 1, percent: "$data.percent", completed: "$data.completedDay",
       } },
       { $unwind: "$planned" },
+      { $match: { planned: { $lte: ws.today, ...(periodStart ? { $gte: periodStart } : {}) } } },
       { $group: { _id: "$planned", total: { $sum: 1 }, done: { $sum: { $cond: [
         { $and: [{ $eq: ["$planned", "$day"] }, { $eq: ["$percent", 100] }, { $lte: [{ $ifNull: ["$completed", "$day"] }, "$day"] }] }, 1, 0,
       ] } } } },
@@ -38,7 +40,9 @@ export async function HistoricalCalendar({ month, day }: { month?: string; day?:
     const subject = String(row.data.subject ?? "")
     const completed = typeof row.data.completedDay === "string" ? row.data.completedDay : undefined
     const item = { name: row.name, chapter: row.chapter, subject, done: row.data.percent === 100, completed }
-    const add = (key: string, entry: typeof item & { moved?: boolean }) => entries.set(key, [...(entries.get(key) ?? []), entry])
+    const add = (key: string, entry: typeof item & { moved?: boolean }) => {
+      if (!periodStart || key >= periodStart) entries.set(key, [...(entries.get(key) ?? []), entry])
+    }
     for (const previous of new Set((row.data.missedDays ?? []) as string[])) {
       if (previous !== row.day) add(previous, { ...item, done: false, completed: undefined, moved: true })
     }
@@ -53,16 +57,16 @@ export async function HistoricalCalendar({ month, day }: { month?: string; day?:
   const done = monthRows.reduce((sum, row) => sum + row.done, 0)
   const streak = targetStreak(streakRows.map(row => ({ ...row, day: row._id })), ws.today)
   const picked = entries.get(selected) ?? []
-  const completedHere = rows.filter(row => row.data.completedDay === selected && row.day !== selected && row.data.percent === 100)
+  const completedHere = rows.filter(row => (!periodStart || row.day >= periodStart) && row.data.completedDay === selected && row.day !== selected && row.data.percent === 100)
   const ids = [...new Set([...picked, ...completedHere].map(row => row.chapter).filter(Boolean))]
   const chapters = await ws.db.find({ owner: sharedOwner, kind: "chapter", id: { $in: ids } }).select({ id: 1, name: 1, "data.subject": 1 }).lean()
   const previous = shiftDate(start, -1).slice(0, 7)
   const next = shiftDate(end, 1).slice(0, 7)
   const offset = (new Date(start + "T00:00:00Z").getUTCDay() + 6) % 7
   const label = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(start))
-  const href = (value: string) => "/dashboard/journal?month=" + value
+  const href = (value: string) => "/dashboard/journal?month=" + value + (historical ? "&period=all" : "")
   return <div className="intel-workspace">
-    <header className="intel-heading"><div><small>Your preparation</small><h1>Study History</h1><p>See what you planned, what you finished, and when you studied.</p></div><Link className="text-link" href="/dashboard/journal?advanced=1">Private journal</Link></header>
+    <header className="intel-heading"><div><small>Your preparation</small><h1>Study History</h1><p>See what you planned, what you finished, and when you studied.</p></div><div className="prep-links">{ws.preparationStart && <Link className="text-link" href={"/dashboard/journal?month=" + monthKey + "&day=" + selected + (historical ? "" : "&period=all")}>{historical ? "Current preparation period" : "All history"}</Link>}<Link className="text-link" href="/dashboard/journal?advanced=1">Private journal</Link></div></header>
     <dl className="intel-metrics"><div><dt>Days planned</dt><dd>{monthRows.filter(row => row.total > 0).length}</dd></div><div><dt>Fully completed days</dt><dd>{monthRows.filter(row => row.day <= ws.today && row.total > 0 && row.total === row.done).length}</dd></div><div><dt>Targets completed</dt><dd>{done} / {planned}</dd></div><div><dt>Target streak</dt><dd>{streak.current} days</dd><small>{streak.longest} days longest overall</small></div></dl>
     <div className="intel-calendar-layout"><section className="intel-segment">
       <header className="intel-heading"><h2>{label}</h2><nav aria-label="Calendar months" className="prep-links"><Link className="icon-button" href={href(previous)} aria-label="Previous month"><ChevronLeft size={17} /></Link><Link className="icon-button" href={href(next)} aria-label="Next month"><ChevronRight size={17} /></Link></nav></header>

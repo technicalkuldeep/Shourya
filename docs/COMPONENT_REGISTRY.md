@@ -186,3 +186,46 @@ Additional candidates examined were [Radix Progress](https://www.radix-ui.com/pr
 - **Direct Recharts API use** uses the responsive container, area chart, area, active point, Cartesian grid, both axes and tooltip. Chart summaries and the metric control are local additions. [Recharts source and licence](https://github.com/recharts/recharts/blob/main/LICENSE)
 - **Existing adaptations reused** include the Magic UI Number Ticker, Radix/shadcn WorkspaceDialog and Motion sidebar selection. [Magic UI registry](https://magicui.design/docs/components/number-ticker) · [Radix Dialog source](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog)
 - **Application code** supplies the editorial hero, product frame, examination ratio, progress ring, calendar, activity comparison, native history disclosure, target bar series and the landing feature grid. References classified as inspiration supplied no copied source. Gated Pro examples were excluded. No new component package was added.
+
+## Phase 3.1 landing and tracker review
+
+| Candidate | Decision |
+| --- | --- |
+| [21st landing collection](https://21st.dev/community/components/explore/landing-page-components) | Discovery. Review section hierarchy. Terms are per component. |
+| [Aceternity Tabs](https://ui.aceternity.com/components/tabs) | Reference for persistent showcase selection. |
+| [Aceternity Hero Parallax](https://ui.aceternity.com/components/hero-parallax) | Keep the primary image stable for text and framing. |
+| [Aceternity Container Scroll](https://ui.aceternity.com/components/container-scroll-animation) | Product framing reference. Keep the screenshot legible in plane. |
+| [Aceternity Navbar](https://ui.aceternity.com/components/resizable-navbar) | Sticky header reference. No source copied. |
+| [Aceternity Carousel](https://ui.aceternity.com/components/apple-cards-carousel) | Reference for framing multiple product views. |
+| [Aceternity Card Hover](https://ui.aceternity.com/components/card-hover-effect) | Reference for a calm list active state. |
+| [Aceternity Expandable Card](https://ui.aceternity.com/components/expandable-card) | Review only. Use trapped focus in a standard modal. |
+| [Magic UI Safari](https://magicui.design/docs/components/safari) | Inspiration for the browser frame. Use local HTML around a true screenshot. |
+| [Magic UI Bento Grid](https://magicui.design/docs/components/bento-grid) | Evaluate feature hierarchy. Use an image/text editorial section. |
+| [Magic UI Blur Fade](https://magicui.design/docs/components/blur-fade) | Reference for a short image and view reveal. |
+| [Magic UI Number Ticker](https://magicui.design/docs/components/number-ticker) | Review only. Keep private totals immediately readable. |
+| [Magic UI Magic Card](https://magicui.design/docs/components/magic-card) | Avoid tracking visual effects in the data table. |
+| [Animate UI Tabs](https://animate-ui.com/docs/primitives/radix-ui/tabs) | Reference for shared selection motion. |
+| [Animate UI Dialog](https://animate-ui.com/docs/primitives/radix-ui/dialog) | Review only. Existing Radix supports focus and Escape. |
+| [Animate UI Checkbox](https://animate-ui.com/docs/primitives/radix-ui/checkbox) | Review only. Native controls fit compact columns. |
+| [shadcn Data Table](https://ui.shadcn.com/docs/components/data-table) | MIT reference for sorting, columns and toolbar. Native table with owner-only data, no TanStack dependency. |
+| [shadcn Dialog](https://ui.shadcn.com/docs/components/dialog) | Existing MIT adaptation reused and enhanced with optional focus restoration. |
+| [shadcn Sheet](https://ui.shadcn.com/docs/components/sheet) | Compare drawer and modal size. Use the existing modal. |
+| [shadcn Checkbox](https://ui.shadcn.com/docs/components/checkbox) | Review only. Native control carries column state. |
+| [shadcn Popover](https://ui.shadcn.com/docs/components/popover) | Reference for filters. Native disclosure stays operable at narrow widths. |
+| [Motion shared layout](https://motion.dev/docs/react-layout-animations) | Direct package integration for the selected showcase row. |
+| [Motion AnimatePresence](https://motion.dev/docs/react-animate-presence) | Direct package integration for changing screenshots. |
+| [Motion scroll](https://motion.dev/docs/react-scroll-animations) | Reuse viewport entry on the showcase section. |
+| [Motion Primitives GitHub](https://github.com/ibelick/motion-primitives) | Source catalogue reference. Documentation host returned 403. |
+| [React Bits Animated List](https://reactbits.dev/components/animated-list) | Review only. Keep each showcase selector immediately available. |
+| [Kokonut Swipe Tabs](https://kokonutui.com/docs/navigation/smooth-tab) | Reference. The www root was unavailable. |
+| [Vibrant hero and features](https://vibrant.design/) | Editorial reference only. |
+
+Actual implementation uses Motion MIT for layoutId, AnimatePresence, motion elements and useReducedMotion in the public selector. The existing shadcn-derived Radix dialog is reused for private entry, editing and confirmation, with visible-field autofocus and optional focus restoration. The browser frame and native application table are original layout code. No paid components or new UI packages were installed. [Motion licence](https://github.com/motiondivision/motion/blob/main/LICENSE.md) · [Radix Dialog source](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog) · [shadcn source and licence](https://github.com/shadcn-ui/ui/blob/main/LICENSE.md)
+
+## Phase 3.2 reuse
+
+| Source | Licence | Use |
+| --- | --- | --- |
+| [Motion useScroll](https://motion.dev/docs/react-use-scroll) and [useTransform](https://motion.dev/docs/react-use-transform) | MIT | Direct API integration for the native-scroll aircraft timeline and product reveal. Original Shourya choreography. |
+| [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog) and [shadcn Dialog](https://ui.shadcn.com/docs/components/dialog) | MIT | Existing dialog reused with an application-specific width, compact field grid and visible footer. |
+| [shadcn Sheet](https://ui.shadcn.com/docs/components/sheet), [Aceternity Hero Parallax](https://ui.aceternity.com/components/hero-parallax) and [Magic UI Blur Fade](https://magicui.design/docs/components/blur-fade) | Evaluation only | Reviewed as patterns. No source copied. |

@@ -9,3 +9,7 @@ Mongoose reuses its connection promise across development reloads and enforces t
 Browser theme preference is stored by next-themes. The settings form also writes account-level theme and timezone to MongoDB.
 
 Phase 1.2 adds an Auth.js password provider and a conditional email-code provider. Verified password accounts carry a session version checked by the server guard. Password recovery increments that version. MongoDB-backed counters enforce credential and email budgets, and one-time challenge records store keyed digests and expire by application checks plus TTL cleanup. See [Email authentication setup](EMAIL_AUTH.md) for provider configuration and identity boundaries.
+
+## Private recruitment workspace
+
+The public landing page renders only preparation screenshots from isolated fixtures. The protected tracker checks the trusted stable owner binding at the route and store boundaries. The shared learner shell receives only the authorized navigation boolean. Private pages and exports use no-store responses. The locker is an external password manager reference.

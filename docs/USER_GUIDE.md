@@ -14,3 +14,7 @@ A target streak counts local days when you planned at least one target and compl
 ## Performance and calendar
 
 Use **Mock Tests** to record a result from Testbook, Journey Extraordinary or another provider. Classification follows the existing examination, subject and chapter catalogue. Use **Study History** to open a monthly calendar and select a day. In **Progress**, choose **Activity breakdown and trends** to compare lectures, notes and practice by subject and time period.
+
+## Owner application workspace
+
+If your account is explicitly authorized, open Exam Applications. Add the exam name, job role and category. Fill in dates, fees, results and document links when you have them. Use your password manager for logins and enter only the entry label as a reference. The CSV excludes sensitive links and credentials. [Tracker guide](PRIVATE_APPLICATION_TRACKER.md)

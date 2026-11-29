@@ -29,8 +29,8 @@ beforeEach(() => vi.resetAllMocks())
 
 it("looks up the same Google subject on repeat login and preserves preferences", async () => {
   mocks.upsert.mockResolvedValue({ id: "stable-account-id" })
-  await expect(recordLogin(identity)).resolves.toBe("stable-account-id")
-  await expect(recordLogin({ ...identity, name: "Updated name" })).resolves.toBe("stable-account-id")
+  await expect(recordLogin(identity)).resolves.toEqual({ id: "stable-account-id", version: 0 })
+  await expect(recordLogin({ ...identity, name: "Updated name" })).resolves.toEqual({ id: "stable-account-id", version: 0 })
   expect(mocks.init).toHaveBeenCalledTimes(2)
   expect(mocks.upsert).toHaveBeenLastCalledWith(
     { googleId: identity.googleId },
@@ -41,7 +41,7 @@ it("looks up the same Google subject on repeat login and preserves preferences",
 
 it("recovers a concurrent duplicate-key error by updating the existing account", async () => {
   mocks.upsert.mockRejectedValueOnce({ code: 11000 }).mockResolvedValueOnce({ id: "stable-account-id" })
-  await expect(recordLogin(identity)).resolves.toBe("stable-account-id")
+  await expect(recordLogin(identity)).resolves.toEqual({ id: "stable-account-id", version: 0 })
   expect(mocks.upsert).toHaveBeenLastCalledWith({ googleId: identity.googleId }, { $set: expect.any(Object) }, { returnDocument: "after" })
 })
 

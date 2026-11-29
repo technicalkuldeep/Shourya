@@ -8,7 +8,7 @@ import { authorizePassword, authorizeOtp } from "@/services/local-auth"
 import { emailConfiguration } from "@/lib/auth/email"
 
 declare module "next-auth" {
-  interface Session { accountId?: string; accountVersion?: number }
+  interface Session { accountId?: string; accountVersion?: number; googleAuthenticatedAt?: number }
   interface User { accountVersion?: number }
 }
 
@@ -28,18 +28,23 @@ const configured = NextAuth(() => {
       async jwt({ token, account, profile, user }) {
         if (!account) return token
         if (account.type === "credentials" && user?.id && typeof user.accountVersion === "number") {
+          delete token.googleAuthenticatedAt
           token.accountId = user.id
           token.accountVersion = user.accountVersion
           return token
         }
         const identity = account.provider === "google" && resolveGoogleIdentity(profile, configuration.ADMIN_EMAIL)
         if (!identity) throw new Error("Verified Google identity required")
-        token.accountId = await recordLogin(identity)
+        const existing = await recordLogin(identity)
+        token.accountId = existing.id
+        token.accountVersion = existing.version
+        token.googleAuthenticatedAt = Date.now()
         return token
       },
       session({ session, token }) {
         if (typeof token.accountId === "string") session.accountId = token.accountId
         if (typeof token.accountVersion === "number") session.accountVersion = token.accountVersion
+        if (typeof token.googleAuthenticatedAt === "number") session.googleAuthenticatedAt = token.googleAuthenticatedAt
         return session
       },
     },

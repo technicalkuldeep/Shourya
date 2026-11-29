@@ -43,7 +43,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <DefenceImage photo="rafale" sizes="(max-width: 900px) 100vw, max(57vw, 148svh)" priority />
       <figcaption>
         <strong>Built by<br /> discipline.</strong>
-        <span>Dassault Rafale · France, 2021</span>
       </figcaption>
     </figure>
   </main>

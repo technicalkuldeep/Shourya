@@ -1,7 +1,7 @@
 ﻿import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChapterArtwork, type Subject } from "@/components/chapters/artwork"
-import { coverage, examCode, targetStreak } from "@/lib/preparation/phase22"
+import { coverage, examCode, preparationFrom, targetStreak } from "@/lib/preparation/phase22"
 import { PreparationOverview } from "@/components/performance/overview"
 import { Ticker } from "@/components/dashboard/insights"
 import { TargetChart, Consistency, ChapterBreakdown } from "./target-charts"
@@ -59,7 +59,7 @@ function TargetRows({ ws, rows, editable = true }: { ws: Workspace; rows: Prepar
       const [type, label] = activityResource(String(row.data.activity ?? ""), row.name)
       const links = type && chapter ? inheritedResources(ws.resources, chapter.id, chapter.subject, type) : []
       const complete = row.data.percent === 100
-      return <article className="target-row" key={row.id}>
+      return <article className="target-row" data-complete={complete} key={row.id}>
         <div>
           <h3>{row.name}</h3>{type && <ResourceLinks links={links} label={label} />}
         </div>
@@ -101,6 +101,7 @@ export async function DailyTargets({ day, chapter, all }: { day?: string; chapte
       <TargetRows ws={ws} rows={all ? rows : activeGoals(ws, rows)} />
       <section id="target-builder" className="surface prep-panel"><h2>Add study targets</h2><AddTargets key={ws.active?.id} subjects={subjects} chapters={ws.activeChapters} today={ws.today} initial={chapter} /></section>
     </div>
+    {ws.preparationStart && date < ws.preparationStart && <p className="eyebrow">Earlier activity ? before {ws.preparationStart}</p>}
     <form className="prep-search"><label>View target date<input type="date" name="day" defaultValue={date} required /></label><button className="secondary-button compact-control">View day</button></form>
     <Link className="text-link" href="/dashboard/planner?advanced=1">Study timer and detailed planner</Link>
   </div>
@@ -188,9 +189,9 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
   const ws = await targetWorkspace()
   const eligible = ws.activeChapters.map(row => row.id)
   const [today, history, streakHistory] = await Promise.all([
-    goals(ws, ws.today),
+    ws.preparationStart && ws.today < ws.preparationStart ? [] : goals(ws, ws.today),
     ws.db.aggregate<{ _id: string; total: number; done: number }>([
-      { $match: { owner: ws.owner, kind: "objective", archived: false, day: { $gte: shiftDate(ws.today, -55), $lte: ws.today }, "data.state": { $ne: "cancelled" }, ...(mode === "history" ? {} : { chapter: { $in: [...eligible, ""] } }) } },
+      { $match: { owner: ws.owner, kind: "objective", archived: false, day: { $gte: preparationFrom(shiftDate(ws.today, -55), ws.preparationStart), $lte: ws.today }, "data.state": { $ne: "cancelled" }, ...(mode === "history" ? {} : { chapter: { $in: [...eligible, ""] } }) } },
       { $group: { _id: "$day", total: { $sum: 1 }, done: { $sum: { $cond: [{ $eq: ["$data.percent", 100] }, 1, 0] } } } },
     ]),
     ws.db.find({ owner: ws.owner, kind: "objective", "data.state": { $ne: "cancelled" }, $or: [{ day: { $lte: ws.today } }, { "data.missedDays.0": { $exists: true } }] })
@@ -204,6 +205,7 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
   })
   const streakDays = new Map<string, { day: string; done: number; total: number }>()
   const logTarget = (day: string, complete: boolean) => {
+    if (day > ws.today || (ws.preparationStart && day < ws.preparationStart)) return
     const row = streakDays.get(day) ?? { day, done: 0, total: 0 }
     row.total++
     if (complete) row.done++

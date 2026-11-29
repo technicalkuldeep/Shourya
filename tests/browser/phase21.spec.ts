@@ -127,7 +127,7 @@ test("initialized catalogue and authenticated target workflow", async ({ browser
   await admin.keyboard.press("ArrowDown")
   await expect(admin.locator('[data-over="true"]')).toContainText("Time and Work")
   await admin.keyboard.press("Space")
-  await expect(admin.locator(".chapter-title").first()).toHaveText("Time and Work")
+  await expect(admin.getByText("Chapter order saved.", { exact: true })).toBeVisible()
   await admin.reload()
   await expect(admin.locator(".chapter-title").first()).toHaveText("Time and Work")
   await admin.getByRole("button", { name: "Edit Percentage" }).click()

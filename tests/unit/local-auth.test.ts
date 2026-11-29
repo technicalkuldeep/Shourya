@@ -4,7 +4,7 @@ import { authDigest, dailyAllowance, openChallenge, randomCode, resetToken } fro
 import { hashPassword, verifyPassword } from "../../src/lib/auth/password"
 
 const m = vi.hoisted(() => ({
-  userFind: vi.fn(), userCreate: vi.fn(), userFinish: vi.fn(), userUpdate: vi.fn(),
+  userFind: vi.fn(), loginAccounts: vi.fn(), userCreate: vi.fn(), userFinish: vi.fn(), userUpdate: vi.fn(),
   write: vi.fn(), find: vi.fn(), consume: vi.fn(), available: vi.fn(), send: vi.fn(),
   limit: vi.fn(), cooldown: vi.fn(), after: vi.fn(),
 }))
@@ -14,7 +14,7 @@ vi.mock("next/server", () => ({ after: m.after }))
 vi.mock("@/lib/env", () => ({ env: () => ({ ADMIN_EMAIL: "admin@example.test", AUTH_URL: "https://example.test" }) }))
 vi.mock("@/lib/database/connect", () => ({ connectDatabase: vi.fn() }))
 vi.mock("@/models/user", () => ({ User: {
-  init: vi.fn(), findOne: m.userFind, create: m.userCreate, findOneAndUpdate: m.userFinish, updateOne: m.userUpdate,
+  init: vi.fn(), findOne: m.userFind, find: m.loginAccounts, create: m.userCreate, findOneAndUpdate: m.userFinish, updateOne: m.userUpdate,
 } }))
 vi.mock("@/models/email-auth", () => ({ EmailChallenge: { init: vi.fn(), updateOne: m.write, findOne: m.find, findOneAndUpdate: m.consume } }))
 vi.mock("@/lib/auth/email", () => ({
@@ -36,10 +36,15 @@ function query(value: unknown) {
   return { lean: async () => value, select: () => ({ lean: async () => value }) }
 }
 
+function loginQuery(...accounts: unknown[]) {
+  return { select: () => ({ limit: () => ({ lean: async () => accounts }) }) }
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   m.available.mockReturnValue({ EMAIL_OTP_SECRET: secret, EMAIL_DAILY_LIMIT: 250 })
   m.userFind.mockReturnValue(query(null))
+  m.loginAccounts.mockReturnValue(loginQuery())
   m.consume.mockReturnValue(query(null))
   m.write.mockResolvedValue({ modifiedCount: 1 })
   m.limit.mockResolvedValue(true)
@@ -95,16 +100,23 @@ describe("account creation and credentials", () => {
     expect(m.userCreate).toHaveBeenCalledWith(expect.objectContaining({ normalizedEmail: account.email, role: "USER", emailVerifiedAt: expect.any(Date) }))
   })
 
-  it("rejects invalid and unverified credentials and only queries verified ordinary accounts", async () => {
+  it("rejects invalid and unverified credentials and only queries verified accounts with enabled credentials", async () => {
     await expect(authorizePassword({ identifier: "learner", password }, request)).resolves.toBeNull()
-    expect(m.userFind).toHaveBeenCalledWith({ username: "learner", authMethod: "password", role: "USER", emailVerifiedAt: { $type: "date" } })
-    m.userFind.mockReturnValue(query({ ...account, passwordHash: await hashPassword(password) }))
+    expect(m.loginAccounts).toHaveBeenCalledWith({ username: "learner", emailVerifiedAt: { $type: "date" }, passwordHash: { $type: "string" } })
+    m.loginAccounts.mockReturnValue(loginQuery({ ...account, passwordHash: await hashPassword(password) }))
     await expect(authorizePassword({ identifier: account.email, password: "incorrect" }, request)).resolves.toBeNull()
     expect(m.userFinish).not.toHaveBeenCalled()
   })
 
+  it("refuses ambiguous credential owners for the same identifier", async () => {
+    const candidate = { ...account, passwordHash: await hashPassword(password) }
+    m.loginAccounts.mockReturnValue(loginQuery(candidate, candidate))
+    await expect(authorizePassword({ identifier: account.email, password }, request)).resolves.toBeNull()
+    expect(m.userFinish).not.toHaveBeenCalled()
+  })
+
   it("signs in by normalized username and retains the account version", async () => {
-    m.userFind.mockReturnValue(query({ ...account, passwordHash: await hashPassword(password) }))
+    m.loginAccounts.mockReturnValue(loginQuery({ ...account, passwordHash: await hashPassword(password) }))
     m.userFinish.mockReturnValue(query(account))
     await expect(authorizePassword({ identifier: " LEARNER ", password }, request)).resolves.toMatchObject({ id: account._id, accountVersion: 2 })
   })

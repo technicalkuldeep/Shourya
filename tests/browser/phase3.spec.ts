@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { encode } from "next-auth/jwt"
 import { execFileSync } from "node:child_process"
 
@@ -6,18 +6,17 @@ const isolated = process.env.SHOURYA_E2E === "isolated-phase2" && /^mongodb:\/\/
 
 async function capture(page: Page, folder: string, name: string) {
   const viewport = page.viewportSize()!
-  const width = await page.locator("body").evaluate(node => node.scrollWidth)
-  expect(width).toBeLessThanOrEqual(viewport.width)
+  await expect.poll(() => page.locator("body").evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(viewport.width)
   await page.screenshot({ path: "visual-review/phase-3-" + folder + "/" + name + ".png", fullPage: true, style: "nextjs-portal{display:none!important}" })
 }
 
 test("public landing and isolated visual concepts", async ({ page }) => {
   test.setTimeout(120000)
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: /Discipline today/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /Built for the skies/ })).toBeVisible()
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/login")
   await expect(page.getByRole("link", { name: "Get started" }).first()).toHaveAttribute("href", "/login?view=register")
-  await expect(page.getByText("Illustrative preparation data")).toBeVisible()
+  await expect(page.getByText("Illustrative preparation data", { exact: true }).first()).toBeVisible()
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
     for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 800], [768, 1024], [390, 844]]) {
@@ -53,7 +52,7 @@ test("record, compare, edit and remove private mock results", async ({ browser, 
   try {
     await page.goto("/")
     await expect(page.getByRole("link", { name: "Open dashboard" }).first()).toBeVisible()
-    await page.getByRole("link", { name: "Explore Shourya" }).click()
+    await page.getByRole("link", { name: "Workspace" }).click()
     await page.goto("/dashboard/exams")
     const selectAfcat = page.getByRole("button", { name: "Select AFCAT", exact: true })
     if (await selectAfcat.count()) {
@@ -149,8 +148,3 @@ test("record, compare, edit and remove private mock results", async ({ browser, 
     if (process.env.SHOURYA_RECORD_MOTION === "1") await page.video()?.saveAs("visual-review/phase-3-motion/preparation-workspace.webm")
   }
 })
-
-
-
-
-

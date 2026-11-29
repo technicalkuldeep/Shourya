@@ -18,12 +18,12 @@ export async function recordLogin(identity: NonNullable<ReturnType<typeof resolv
   }
   try {
     const account = await User.findOneAndUpdate(filter, update, { upsert: true, returnDocument: "after" })
-    return account.id as string
+    return { id: account.id as string, version: account.sessionVersion ?? 0 }
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error
     const account = await User.findOneAndUpdate(filter, { $set: update.$set }, { returnDocument: "after" })
     if (!account) throw new Error("Account sign-in conflict")
-    return account.id as string
+    return { id: account.id as string, version: account.sessionVersion ?? 0 }
   }
 }
 

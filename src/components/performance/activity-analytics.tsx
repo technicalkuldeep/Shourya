@@ -1,5 +1,6 @@
 ﻿import Link from "next/link"
 import { activityBreakdown, ratio } from "@/lib/preparation/performance"
+import { preparationFrom } from "@/lib/preparation/phase22"
 import { shiftDate } from "@/lib/preparation/rules"
 import { targetWorkspace } from "@/services/preparation/targets"
 import { mockRecords } from "@/services/preparation/performance"
@@ -12,7 +13,8 @@ export async function ActivityAnalytics({ query }: { query: Record<string, strin
   const subject = ws.library.subjects.find(row => row.id === query.subject && chapters.some(chapter => chapter.subject === row.id))
   const eligible = subject ? chapters.filter(row => row.subject === subject.id) : chapters
   const period = ["7", "30", "90", "all"].includes(query.period ?? "") ? query.period! : "30"
-  const start = period === "all" ? undefined : shiftDate(ws.today, 1 - Number(period))
+  const requestedStart = period === "all" ? undefined : shiftDate(ws.today, 1 - Number(period))
+  const start = preparationFrom(requestedStart, ws.preparationStart)
   const params = new URLSearchParams({ view: "activity", ...(exam ? { exam: exam.id } : {}), ...(subject ? { subject: subject.id } : {}), period })
   const [tests, targets, activityDays, completions] = await Promise.all([
     mockRecords(ws.owner, { exam: exam?.id, start, end: ws.today }),

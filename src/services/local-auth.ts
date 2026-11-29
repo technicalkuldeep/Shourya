@@ -122,16 +122,17 @@ export async function authorizePassword(input: Partial<Record<string, unknown>>,
   if (!await takeLimit("password-ip", requestAddress(request.headers), 30, minute)) return null
   if (!await takeLimit("password-identifier", identifier, 12, 15 * minute)) return null
   const field = identifier.includes("@") ? "email" : "username"
-  const account = await User.findOne({ ...verified, [field]: identifier }).select("+passwordHash").lean()
+  const accounts = await User.find({ emailVerifiedAt: { $type: "date" }, passwordHash: { $type: "string" }, [field]: identifier }).select("+passwordHash").limit(2).lean()
+  const account = accounts.length === 1 ? accounts[0] : undefined
   const fallbackHash = await (dummyHash ??= hashPassword("timing-only-password-for-missing-shourya-account"))
   const matches = await verifyPassword(password, account?.passwordHash ?? fallbackHash)
-  if (!matches || !account?.passwordHash || account.email === env().ADMIN_EMAIL || typeof account.sessionVersion !== "number") return null
-  return finishLogin(account._id.toString(), account.sessionVersion)
+  if (!matches || !account?.passwordHash || (account.authMethod !== "google" && (account.role !== "USER" || account.email === env().ADMIN_EMAIL)) || typeof account.sessionVersion !== "number") return null
+  return finishLogin(account._id.toString(), account.sessionVersion, account.authMethod === "google")
 }
 
-async function finishLogin(id: string, version: number) {
+async function finishLogin(id: string, version: number, enrolledGoogle = false) {
   const account = await User.findOneAndUpdate({
-    _id: id, ...verified, email: { $ne: env().ADMIN_EMAIL }, sessionVersion: version,
+    _id: id, ...(enrolledGoogle ? { authMethod: "google", emailVerifiedAt: { $type: "date" }, passwordHash: { $type: "string" } } : { ...verified, email: { $ne: env().ADMIN_EMAIL } }), sessionVersion: version,
   }, { $set: { lastLogin: new Date() } }, { returnDocument: "after" }).lean()
   return account && { id: account._id.toString(), name: account.name, email: account.email, accountVersion: version }
 }

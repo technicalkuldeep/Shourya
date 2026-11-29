@@ -7,3 +7,7 @@
 ## Approved Phase 3 scope
 
 Phase 3 focuses on the public landing page, learner Overview, private mock results, historical preparation calendar, activity analytics, progress graphs and interaction polish. Expected question estimates remain administrator-entered. Automated recommendations, readership modules, readiness predictions and automated PYQ processing are outside this scope.
+
+## Phase 3.1
+
+The phase is limited to a new public landing composition and an owner-bound recruitment tracker. The tracker remains separate from preparation. Internal credential storage requires a separately verified security design and is disabled.

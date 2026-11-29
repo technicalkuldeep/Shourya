@@ -11,3 +11,4 @@ playwright-report/
 .npm-cache/
 *.log
 .next-phase21-checkpoint/
+/.private-applications-owner.json

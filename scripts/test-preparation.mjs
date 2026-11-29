@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, open, writeFile } from "node:fs/promises"
 import { relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { once } from "node:events"
@@ -27,7 +27,8 @@ const httpPort = await freePort()
 const uri = "mongodb://127.0.0.1:" + mongoPort + "/shourya"
 const base = "http://localhost:" + httpPort
 const secret = randomBytes(40).toString("hex")
-const adminEmail = "admin@example.test"
+const privateFixture = process.env.SHOURYA_PRIVATE_FIXTURE === "1"
+const adminEmail = privateFixture ? "web3kuldeep@gmail.com" : "admin@example.test"
 const testPassword = "isolated test passphrase 2026"
 const env = {
   ...process.env, SHOURYA_E2E: "isolated-phase2", SHOURYA_TEST_URL: base,
@@ -37,7 +38,7 @@ const env = {
   SHOURYA_BUILD_DIR: relative(process.cwd(), resolve(dbpath, "build")).replaceAll("\\", "/"),
   SHOURYA_TSCONFIG: relative(process.cwd(), tsconfig).replaceAll("\\", "/"),
 }
-const mongo = spawn(resolve(executable), ["--dbpath", dbpath, "--port", String(mongoPort), "--bind_ip", "127.0.0.1", "--logpath", resolve(dbpath, "mongodb.log")], { windowsHide: true, stdio: "ignore" })
+const mongo = spawn(resolve(executable), ["--dbpath", dbpath, "--port", String(mongoPort), "--bind_ip", "127.0.0.1", "--wiredTigerCacheSizeGB", "0.25", "--logpath", resolve(dbpath, "mongodb.log")], { windowsHide: true, stdio: "ignore" })
 let next
 async function eventually(callback) {
   for (let tries = 0; tries < 35; tries++) {
@@ -54,9 +55,15 @@ try {
   const admin = new mongoose.Types.ObjectId()
   const student = new mongoose.Types.ObjectId()
   const other = new mongoose.Types.ObjectId()
+  const secondAdmin = new mongoose.Types.ObjectId()
+  const impersonator = new mongoose.Types.ObjectId()
   const passwordHash = await hash(testPassword)
   await mongoose.connection.db.collection("users").insertMany([
     { _id: admin, googleId: "isolated-admin", email: adminEmail, role: "ADMIN", authMethod: "google", name: "Fixture Administrator", preferences },
+    ...(privateFixture ? [
+      { _id: secondAdmin, googleId: "second-administrator", email: "other-admin@example.test", role: "ADMIN", authMethod: "google", name: "Other administrator", preferences },
+      { _id: impersonator, googleId: "local:" + impersonator, email: adminEmail, normalizedEmail: adminEmail, role: "USER", authMethod: "password", name: "Separate password account", preferences, emailVerifiedAt: new Date(), sessionVersion: 0, passwordHash },
+    ] : []),
     ...[[student, "learner"], [other, "second"]].map(([_id, username]) => ({
       _id, name: String(username), googleId: "local:" + _id, role: "USER", authMethod: "password", username,
       email: username + "@example.test", normalizedEmail: username + "@example.test", emailVerifiedAt: new Date(),
@@ -65,9 +72,19 @@ try {
   ])
   await mongoose.disconnect()
   Object.assign(env, { SHOURYA_TEST_ADMIN: String(admin), SHOURYA_TEST_STUDENT: String(student), SHOURYA_TEST_OTHER: String(other), SHOURYA_TEST_PASSWORD: testPassword })
+  if (privateFixture) Object.assign(env, { SHOURYA_TEST_SECOND_ADMIN: String(secondAdmin), SHOURYA_TEST_IMPERSONATOR: String(impersonator) })
   const preload = "--import=" + pathToFileURL(resolve("scripts/fixture-google-discovery.mjs")).href
   const nextEnv = { ...env, NODE_OPTIONS: [process.env.NODE_OPTIONS, preload].filter(Boolean).join(" ") }
-  next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "-p", String(httpPort)], { env: nextEnv, windowsHide: true, stdio: ["ignore", "ignore", "ignore"] })
+  const fixtureLog = privateFixture ? resolve(dbpath, "next-test.log") : undefined
+  const log = fixtureLog ? await open(fixtureLog, "a") : undefined
+  try {
+    next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "-p", String(httpPort)], {
+      env: nextEnv, windowsHide: true, stdio: ["ignore", log?.fd ?? "ignore", log?.fd ?? "ignore"],
+    })
+  } finally {
+    await log?.close()
+  }
+  if (fixtureLog) env.SHOURYA_TEST_SERVER_LOG = fixtureLog
   await eventually(async () => {
     if (next.exitCode !== null) throw new Error("Fixture Next.js exited.")
     const response = await fetch(base + "/login", { signal: AbortSignal.timeout(1500) })

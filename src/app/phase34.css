@@ -1,0 +1,32 @@
+﻿.application-entry-dialog { overflow:hidden; }
+.application-entry-dialog .application-entry fieldset,
+.application-entry-dialog .application-details { max-height:calc(81svh - 8.4rem); overscroll-behavior:contain; }
+.application-star { margin:0; }
+.application-star .icon-button svg { transition:fill 150ms,color 150ms,transform 150ms; }
+.application-star .icon-button[aria-pressed="true"] svg { fill:#c79531; color:#a87616; }
+.application-star .icon-button:active svg { transform:scale(.88); }
+.application-mobile-list .application-star { margin-left:auto; }
+.account-credentials { margin-block:.9rem; }
+.account-credentials input { width:100%; }
+.target-completion { inline-size:9.25rem; max-inline-size:100%; }
+.target-toggle { display:grid; grid-template-columns:18px minmax(0,1fr); gap:.45rem; white-space:nowrap; }
+.target-toggle input { margin:0; }
+.target-toggle span { min-width:0; }
+.target-group .target-row { border-radius:6px; padding:.35rem .55rem; transition:background 150ms; }
+.target-group .target-row[data-complete="true"] { background:color-mix(in srgb,var(--accent) 6%,var(--surface)); }
+.target-row .text-link { text-underline-offset:3px; }
+@media (max-width:430px) {
+  .target-row .target-row-actions { inline-size:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .application-star .icon-button svg,.target-group .target-row { transition:none; }
+}
+.application-table-scroll[data-overflow="false"] { overflow:visible; }
+.application-table [data-col="star"] { min-width:2.75rem; width:2.75rem; padding-inline:.35rem; }
+.application-table-scroll[data-overflow="false"] .application-table thead th { top:var(--workspace-sticky-offset,66px); }
+.target-save-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.applications-workspace { grid-template-columns:minmax(0,1fr); min-width:0; }
+.application-table-scroll { min-width:0; max-width:100%; }
+@media (min-width:761px) and (max-width:1100px) {
+  .application-table-scroll[data-overflow="false"] { overflow-x:auto; }
+}

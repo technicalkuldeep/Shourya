@@ -37,3 +37,15 @@ Both assets use responsive Next Image sizing and local, in-frame cropping. Earli
 ## Phase 3
 
 The public hero and active exam use the existing licensed Rafale photograph, independently cropped in frame. The photograph depicts a French Air and Space Force Rafale and is captioned on the landing page. CDS uses the documentary Chetwode Building passing-out parade asset recorded in Phase 2.2. Both are local optimized images with responsive sizes. No generated image was used in this phase.
+
+## Phase 3.1 image assets
+
+- public/images/defence/phase31-cloud-formation.webp is original built-in ImageGen artwork, 1536 × 1024, encoded to WebP at quality 86. It shows a Rafale-inspired formation and is captioned Generated artwork.
+- The editorial concept uses the existing licensed documentary Rafale photograph. The feature section uses the existing Chetwode Building documentary photograph listed above.
+- public/images/product/*.webp are cropped captures of Shourya preparation screens from isolated fictional fixtures, encoded as WebP. No recruitment tracking view is used in public assets.
+
+## Phase 3.2 flight imagery
+
+- `public/images/defence/flight-aircraft.webp` is original OpenAI ImageGen artwork of a Rafale-inspired aircraft. The transparent 1672 × 941 source is encoded as WebP with alpha, at about 149 KiB. Shourya labels it generated artwork.
+- `public/images/defence/flight-horizon.webp` is an original OpenAI ImageGen cloud and mountain environment plate. The source is 2172 × 724 and the optimized file is about 39 KiB. Both generated assets are used under the [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/).
+- The examination sequence uses the previously credited generated formation and the documentary Chetwode Building photograph under GODL–India. The product sequence reuses the isolated illustrative screenshots listed above.

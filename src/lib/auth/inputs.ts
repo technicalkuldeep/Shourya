@@ -22,3 +22,9 @@ export const passwordLoginInput = z.object({
 
 export const challengeIdInput = z.string().uuid()
 export const otpInput = z.string().trim().regex(/^\d{6}$/)
+export const accountCredentialInput = z.object({
+  username: usernameInput,
+  currentPassword: z.string().max(256).default(""),
+  password: z.union([z.literal(""), passwordInput]).default(""),
+  confirmation: z.string().max(256).default(""),
+}).refine(values => values.password === values.confirmation)

@@ -62,3 +62,8 @@ export function targetStreak(rows: { day: string; done: number; total: number }[
   return { current: previous === today || previous === shiftDate(today, -1) ? run : 0, longest, successful: successful.length }
 }
 
+
+export function preparationFrom(requested?: string, accountStart?: string) {
+  if (!requested) return accountStart
+  return accountStart && accountStart > requested ? accountStart : requested
+}

@@ -10,12 +10,13 @@ export async function MockWorkspace({ query }: { query: Record<string, string | 
   const ws = await performanceWorkspace()
   const exam = query.exam === "all" ? "" : ws.exams.find(row => row.id === query.exam)?.id ?? ws.active?.id ?? ""
   const type = testTypes.find(item => item === query.type) ?? "Full-length"
-  const rows = (await mockRecords(ws.owner, { exam })).filter(row => row.type === type && (!query.provider || row.provider === query.provider))
+  const historical = query.history === "all"
+  const rows = (await mockRecords(ws.owner, { exam, start: historical ? undefined : ws.preparationStart })).filter(row => row.type === type && (!query.provider || row.provider === query.provider))
   const form = { exams: ws.exams.map(({ id, name }) => ({ id, name })), active: ws.active?.id ?? "", activeVariant: ws.variant?.id,
     today: ws.today, options: ws.options, variants: ws.variants.map(({ id, name, data }) => ({ id, name, exam: String(data.exam) })) }
   const currentPage = Math.min(Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1), Math.max(1, Math.ceil(rows.length / 20)))
   const visible = rows.slice((currentPage - 1) * 20, currentPage * 20)
-  const pageHref = (page: number) => "/dashboard/mocks?" + new URLSearchParams({ exam: exam || "all", type, provider: query.provider ?? "", page: String(page) })
+  const pageHref = (page: number) => "/dashboard/mocks?" + new URLSearchParams({ exam: exam || "all", type, provider: query.provider ?? "", page: String(page), ...(historical ? { history: "all" } : {}) })
   const accuracy = weightedAccuracy(rows)
   const latest = rows[0]
   const best = latest ? Math.max(...rows.filter(row => row.exam === latest.exam && row.variant === latest.variant && row.subject === latest.subject &&
@@ -47,7 +48,8 @@ export async function MockWorkspace({ query }: { query: Record<string, string | 
   }
   return <div className="intel-workspace">
     <header className="intel-heading"><div><small>Performance</small><h1>Mock Tests</h1><p>Log scores from the tests you take on other platforms.</p></div><MockControls {...form} /></header>
-    <form className="intel-filters">
+    {ws.preparationStart && <Link className="text-link" href={historical ? "/dashboard/mocks" : pageHref(1) + "&history=all"}>{historical ? "Current preparation period" : "All mock history"}</Link>}
+    <form className="intel-filters">{historical && <input type="hidden" name="history" value="all" /> }
       <label>Examination<select name="exam" defaultValue={exam || "all"}><option value="all">All examinations</option>{ws.exams.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
       <label>Test type<select name="type" defaultValue={type}>{testTypes.map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Provider<select name="provider" defaultValue={query.provider ?? ""}><option value="">All providers</option>{providers.map(item => <option key={item}>{item}</option>)}</select></label>

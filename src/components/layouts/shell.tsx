@@ -1,8 +1,8 @@
-﻿"use client"
+"use client"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, Search, RotateCcw } from "lucide-react"
+import { BriefcaseBusiness, ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, Search, RotateCcw } from "lucide-react"
 import { LayoutGroup, motion } from "motion/react"
 import { layoutSpring } from "@/components/motion/tokens"
 import { Logo } from "@/components/brand/logo"
@@ -11,8 +11,8 @@ import { WorkspaceDialog } from "@/components/ui/dialog"
 import { adminItem, dashboardPath, groups } from "@/config/navigation"
 import { logout } from "@/app/actions"
 
-export function Shell({ name, admin = false, preview = false, children }: {
-  name: string; admin?: boolean; preview?: boolean; children: React.ReactNode
+export function Shell({ name, admin = false, preview = false, privateApplications = false, children }: {
+  name: string; admin?: boolean; preview?: boolean; privateApplications?: boolean; children: React.ReactNode
 }) {
   const path = usePathname()
   const [collapsed, setCollapsed] = useState(false)
@@ -23,7 +23,8 @@ export function Shell({ name, admin = false, preview = false, children }: {
   const profile = useRef<HTMLDetailsElement>(null)
   const isAdmin = path === "/admin"
   const navigationGroups = preview ? [...groups, { name: "Preparation", items: [{ slug: "revisions", label: "Revision Centre", icon: RotateCcw, description: "Review past material." }] }] : groups
-  const allGroups = navigationGroups.map(group => group.name === "Account" && admin ? { ...group, items: [...group.items, adminItem] } : group)
+  const baseGroups = privateApplications && !preview ? [...navigationGroups, { name: "Private", items: [{ slug: "applications", label: "Exam Applications", icon: BriefcaseBusiness, description: "Your recruitment application records." }] }] : navigationGroups
+  const allGroups = baseGroups.map(group => group.name === "Account" && admin ? { ...group, items: [...group.items, adminItem] } : group)
   const href = (slug: string) => slug === "admin" ? "/admin" : preview ? (slug === "revisions" || !slug ? "/preview" : dashboardPath(slug)) : dashboardPath(slug)
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function Shell({ name, admin = false, preview = false, children }: {
       {allGroups.map(group => <div className="nav-group" key={group.name}>
         <div className="nav-heading">{group.name}</div>
         {group.items.map(({slug, label, icon: Icon}) =>
-          <Link key={slug} href={href(slug)} aria-label={label} title={collapsed && !insideDialog ? label : undefined} aria-current={path === href(slug) ? "page" : undefined} onClick={insideDialog ? closeDialog : undefined}>
+          <Link key={slug} href={href(slug)} prefetch={slug === "applications" ? false : undefined} aria-label={label} title={collapsed && !insideDialog ? label : undefined} aria-current={path === href(slug) ? "page" : undefined} onClick={insideDialog ? closeDialog : undefined}>
             {path === href(slug) && <motion.i className="nav-indicator" layoutId="current-page" transition={layoutSpring} />}
             <Icon size={17} /><span>{label}</span>
           </Link>)}
@@ -108,7 +109,7 @@ export function Shell({ name, admin = false, preview = false, children }: {
           else options[next]?.focus()
         }}>
           {allGroups.flatMap(group => group.items).filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())).map(({ slug, label, icon: Icon }) =>
-            <Link key={slug} href={href(slug)} onClick={closeDialog}><Icon size={17} />{label}</Link>
+            <Link key={slug} href={href(slug)} prefetch={slug === "applications" ? false : undefined} onClick={closeDialog}><Icon size={17} />{label}</Link>
           )}
           {!allGroups.some(group => group.items.some(item => item.label.toLowerCase().includes(query.trim().toLowerCase()))) && <p>No matching pages.</p>}
         </div>
@@ -116,4 +117,3 @@ export function Shell({ name, admin = false, preview = false, children }: {
     </WorkspaceDialog>
   </div>
 }
-

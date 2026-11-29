@@ -15,7 +15,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   if (module === "exams") return query.advanced ? <ExamsWorkspace /> : <MyExaminations />
   if (module === "syllabus") return query.advanced || query.view ? <SyllabusWorkspace query={query} /> : <SimpleSyllabus subject={query.subject} />
   if (module === "planner") return query.advanced || query.view ? <PlannerWorkspace query={query} /> : <DailyTargets day={query.day} chapter={query.chapter} all={query.all === "1"} />
-  if (module === "journal") return query.advanced ? <PlannerWorkspace query={query} journal /> : <HistoricalCalendar month={query.month} day={query.day} />
+  if (module === "journal") return query.advanced ? <PlannerWorkspace query={query} journal /> : <HistoricalCalendar month={query.month} day={query.day} historical={query.period === "all"} />
   if (module === "mocks") return <MockWorkspace query={query} />
   if (module === "analytics" && query.view === "activity") return <ActivityAnalytics query={query} />
   if (module === "analytics") return query.advanced ? <AnalyticsWorkspace query={query} /> : <TargetOverview mode="progress" />

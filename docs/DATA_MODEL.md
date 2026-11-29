@@ -16,3 +16,11 @@ The existing `users` collection and Auth.js identity remain the ownership author
 Each record has an immutable public ID, kind and owner. Catalogue authority uses the reserved `catalogue` scope. Student writes derive the MongoDB account ID from the authenticated session. Zod and active reference checks run before persistence. Catalogue rows are archived in place. Renaming or archiving leaves private references intact. Hard deletion has no application action.
 
 Unique indexes cover public IDs and `owner / kind / scope / key`. For catalogue names the key is normalized within its scope. For mappings it is the chapter ID within an exam and variant scope. A partial unique index on `owner / slot` allows one running or paused timer. Compound indexes cover visibility and ordering, chapter history, and owner/date analytics. Records carry MongoDB creation and update timestamps and a revision counter. Date keys represent workspace calendar days.
+
+## Phase 3.1 recruitment records
+
+The private_exam_applications collection is independent of preparations. Each record has an immutable owner ID and UUID, structured application fields, an archive flag, revision and timestamps. A unique compound owner/ID index provides idempotent creation. The owner/archive/application date index supports ordered private lists. There is no credentials collection while storage is disabled.
+
+## Phase 3.3
+
+The recruitment tool is available to all authenticated accounts and stays independent from preparation. The private application collection retains each record's stable `owner` ID. A small per-account vault collection stores versioned derivation parameters and an encrypted verifier. An encrypted credential envelope is optional on the application record and excluded from the ordinary metadata projection. See [account ownership](MULTI_USER_APPLICATIONS.md) and [credential vault security](CREDENTIAL_VAULT_SECURITY.md).

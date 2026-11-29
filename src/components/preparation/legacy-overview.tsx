@@ -11,7 +11,7 @@ import { mean } from "@/lib/preparation/rules"
 export default async function Dashboard() {
   const [{ account, owner, today, timezone, profile }, library] = await Promise.all([workspace(), catalogue()])
   const [metrics, objectives, progressRows] = await Promise.all([
-    analytics(owner, today), listRecords(owner, { kind: "objective", day: today, archived: false }, 30),
+    analytics(owner, today, 30, account.preparationStartDate), listRecords(owner, { kind: "objective", day: today, archived: false }, 30),
     listRecords(owner, { kind: "progress" }, 1000),
   ])
   const progress = new Map(progressRows.map(row => [row.chapter, Number(row.data.percent ?? 0)]))
