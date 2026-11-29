@@ -1,0 +1,15 @@
+.auth-concept{min-height:100svh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:72px 1fr;position:relative;background:var(--canvas);isolation:isolate}
+.auth-concept header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:0 5vw;z-index:2}
+.auth-concept figure{position:relative;overflow:hidden;min-height:350px;background:#17253b;color:white;display:flex;align-items:end;padding:6vw}
+.auth-concept img{object-fit:cover;object-position:52% 50%}
+.auth-concept figcaption{position:relative;font-size:clamp(40px,6vw,100px);letter-spacing:-.085em;line-height:.95;max-width:7ch}
+.auth-concept section{z-index:1;align-self:center;width:min(88%,400px);margin:30px auto;display:grid;gap:12px}
+.auth-concept input,.auth-concept button{display:block;width:100%;height:46px;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--surface)}
+.auth-concept button{background:var(--ink);color:var(--surface);opacity:1}
+.concept-note{color:var(--muted);font-size:13px}
+.concept-a figure{grid-column:2;grid-row:2}.concept-a section{grid-column:1;grid-row:2}
+.concept-b{grid-template-columns:1.25fr 1fr;padding:0 6vw 6vw;max-width:1700px;margin:auto}
+.concept-b header{padding:0}.concept-b figure{border-radius:18px;background:var(--paper);min-height:540px}.concept-b figure img{object-position:60%;filter:saturate(.75)}.concept-b figcaption{font-size:clamp(40px,4.5vw,75px)}
+.concept-c{color:#fff;grid-template-columns:1fr}.concept-c figure{position:absolute;inset:0;z-index:-1}.concept-c figure::after{content:"";position:absolute;inset:0;background:#0b1729a0}.concept-c figcaption{z-index:1}
+.concept-c section{justify-self:center;padding:30px;background:var(--surface);color:var(--ink);border-radius:18px}.concept-c figcaption{font-size:36px}
+@media(max-width:700px){.auth-concept{display:flex;flex-direction:column}.auth-concept header{min-height:62px}.auth-concept figure{min-height:225px}.auth-concept section{width:min(88%,460px)}.concept-c figure{min-height:100svh}.concept-c figcaption{display:none}}

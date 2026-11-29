@@ -1,0 +1,26 @@
+{
+  "subjects": [
+    {"name":"Mathematics","chapters":["Mixture and Alligation","Time and Work","Probability","Ratio and Proportion","TSD 1","TSD 2","HCF and LCM","Percentage","Profit and Loss","Simple Interest","Compound Interest","Height and Distance","Statistics","Area and Perimeter 1","Area and Perimeter 2","Three Dimensional","Exponents and Powers","Problems on Ages","Average","Divisibility Rules","Algebra","Two Dimensional Trigonometry","Number System","Elementary Geometry"]},
+    {"name":"Reasoning","chapters":["Blood Relation","Calendar","Dice","Open Dice","Dot Analysis","Venn Diagram","Syllogism","Figure Matrix","Figure Completion","Embedded Figure","Figure Folding and Cutting","Mirror or Water Image","Series Image","Odd One Out","Analogy","Direction Test","Mathematical Operation","Inequality","Ranking and Sequence","Analogy (Verbal)","Odd One Out (Verbal)","Words Cannot Be Formed","Words Can Be Formed","Coding Decoding","Number Series","Alphabet Series","Missing Alphabets","Logical Order","Dictionary","Missing Numbers","Jumbled","Seating Arrangement","Counting of Figures","Statement Assumption","Miscellaneous","Clock"]},
+    {"name":"General Knowledge","chapters":["August 2026","September 2026","October 2026","November 2026","December 2026","January 2027","Defence Affairs","History","Geography","Indian Polity","Economy","General Science","Static GK","Environment and Ecology"]},
+    {"name":"English","chapters":["Reading Comprehension","Error Detection","Sentence Completion","Synonyms and Antonyms","Cloze Test","Idioms and Phrases","Analogy","Sentence Rearrangement","One Word Substitution"]}
+  ],
+  "activities": [
+    ["lecture","Watch YouTube lecture","YouTube video","Watch video"],
+    ["notes","Revise notes","Notes","Open notes"],
+    ["notes-practice","Practice questions from notes","Notes","Open notes"],
+    ["sheet","Complete Journey Extraordinary practice sheet","Practice sheet","Open practice sheet"],
+    ["testbook","Practice on Testbook","Testbook","Open Testbook"],
+    ["journey","Practice on Journey Extraordinary application","Journey Extraordinary","Open Journey Extraordinary"],
+    ["reattempt","Reattempt incorrect questions","",""],
+    ["pyq","Solve previous-year questions","Previous-year paper","Open paper"]
+  ],
+  "reasoningLinks": [
+    ["lecture","YouTube video","Reasoning lecture","https://www.youtube.com/watch?v=1JNqca0vXNc&list=PLIj-zSSZusIlZH8xZAqWYRiFu2XPGFU8D&index=5"],
+    ["notes","Notes","Reasoning notes","https://drive.google.com/file/d/1IpsmMe2z5JTm3CjOUZYxW22TK4QG_GBf/view?usp=sharing"]
+  ],
+  "afcatNotice":"https://www.careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf",
+  "upscCalendar":"https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf",
+  "cdsSyllabus":"https://www.upsc.gov.in/uploads/2026/06/Notif-CDS-II-2026-Engl-200526.pdf"
+}
+

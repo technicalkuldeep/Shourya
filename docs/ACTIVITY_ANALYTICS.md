@@ -1,0 +1,7 @@
+﻿# Activity analytics
+
+Progress opens preparation coverage and provides a link to Activity breakdown and trends. The activity view defaults to the active examination and can select another exam or an applicable subject. For each enabled activity, the denominator is the number of chapters with that activity. The numerator is the number with the effective value at or above the activity target. The effective checklist already merges target completions and manual entries, so repeated target sessions cannot inflate a chapter-level checkbox count. Disabled entries are excluded. Enabled optional entries are counted as applicable in this comparison.
+
+The dated activity trend uses completed targets that have a recorded completion day. It counts the same chapter/activity combination once per day. Manual checklist entry timestamps are not available at individual activity level. Recorded chapter completions use stored checklist completion events, so older and target-only work without these events is absent. Daily, weekly and monthly target trends use persisted planned dates and current target outcomes.
+
+Date controls support 7, 30 and 90 days or the latest bounded recorded history. All time returns up to 366 target or chapter-event days, 3,000 activity-day series entries and 500 mock results. Weekly and monthly percentages weight daily target counts. Neither historical marks coverage nor readiness is inferred. Current marks coverage uses current administrator allocations and the existing completion engine.

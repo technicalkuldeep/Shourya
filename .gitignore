@@ -1,0 +1,13 @@
+.env*
+!.env.example
+node_modules/
+.next/
+.next-build/
+.next-phase2-fixture/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.npm-cache/
+*.log
+.next-phase21-checkpoint/

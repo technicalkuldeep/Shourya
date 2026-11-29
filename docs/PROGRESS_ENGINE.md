@@ -1,0 +1,13 @@
+# Progress and study dates
+
+Chapter preparation divides the weighted sum of activity completion fractions by the sum of applicable weights. Binary uses a target of 1 and manual percentage uses 100. Lectures, questions, pages and target activities use their configured targets. Fractions are clamped between zero and one. Disabled activities are excluded. Optional activities participate when a value is explicitly recorded, including zero. Empty or unapplied templates yield zero. Chapter percentages round down to avoid reporting incomplete work as complete.
+
+A chapter's first saved checklist creates a snapshot of the template activities and revision. Future catalogue edits apply to new snapshots. Personal overrides can change weights and applicability without rewriting the shared version. Subject and examination preparation use the mean percentage across their configured chapters. Examination results use unique chapter IDs. Newly added chapters can reduce the mean. Official syllabus coverage and mastery require separate evidence.
+
+The workspace defaults to Asia/Kolkata for new accounts. The saved account-level IANA timezone determines today's key and the day assigned to live events. A manually selected date stays with the record. Existing historical date keys remain stable after timezone changes. Timer sessions are grouped by finish day. Calendar navigation shifts date keys in UTC to avoid daylight-saving jumps.
+
+Study time sums finished sessions. Practice accuracy divides total correct answers by total attempted questions over the selected period. Practice corrections replace the current figures and add a correction event. A qualifying day includes at least one finished minute, practice with attempts, a resource completion or a chapter checklist completion. Duplicate activity on the same day counts once. The current streak can end yesterday if today has no qualifying activity. The consistency grid covers 56 calendar days.
+
+## Target completion streak
+
+The account's saved timezone supplies calendar keys. A successful day has at least one planned target and every counted target completed by the end of that local day. An unfinished current day can keep the streak through yesterday. Rescheduling an overdue target preserves its previous missed day. Removing one after its deadline preserves its original contribution. Legacy objectives with no recorded completion day use their stored completion status. Undo is a correction to that record. The streak and heatmap count all targets, while the Overview and Progress performance chart uses chapters applicable to the active exam. See [Estimated Marks Covered](EXPECTED_MARKS_COVERAGE.md) for preparation coverage.
