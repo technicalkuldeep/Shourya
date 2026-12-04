@@ -8,6 +8,7 @@ export type OverviewData = {
   date: string; primary?: OverviewExam; secondary?: OverviewExam;
   coverage: number | null; coverageLabel: string; estimateSummary: string;
   streak: number; done: number; total: number;
+  academicDone?: number; academicTotal?: number; personalDone?: number; personalTotal?: number;
   subjects: { name: string; id: string; percent: number; done: number; total: number }[];
   history: { day: string; total: number; done: number }[];
 }
@@ -46,7 +47,7 @@ export function PreparationOverview({ data = demo, children, concept = "editoria
     </section>}
     <div className="brief-main">
       <section className="brief-agenda">
-        <header><div><h2>Today’s targets</h2><p>{data.done} of {data.total} completed · {data.total - data.done} remaining</p></div><div className="brief-goal" role="img" aria-label={display + "% complete"} style={{ "--goal": display + "%" } as React.CSSProperties}><strong>{display}%</strong></div></header>
+        <header><div><h2>Today’s productivity</h2><p>{data.done} of {data.total} completed · {data.total - data.done} remaining</p>{data.academicTotal !== undefined && <small>Academic: {data.academicDone} / {data.academicTotal} · Personal: {data.personalDone} / {data.personalTotal}</small>}</div><div className="brief-goal" role="img" aria-label={display + "% complete"} style={{ "--goal": display + "%" } as React.CSSProperties}><strong>{display}%</strong></div></header>
         {children ?? (illustrative ? <div className="brief-demo-tasks"><div><small>Mathematics · Percentage</small><p>✓ Watch YouTube lecture</p><p>✓ Revise notes</p><p>○ Practice on Testbook</p></div><div><small>Reasoning · Blood Relation</small><p>✓ Practice questions from notes</p><p>○ Solve previous-year questions</p></div></div> : <p className="brief-empty">No targets planned for this examination today.</p>)}
         {!illustrative && <Link href="/dashboard/planner#target-builder" className="brief-planner">Plan today’s study <ArrowRight size={16} /></Link>}
       </section>

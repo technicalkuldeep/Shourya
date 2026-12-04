@@ -254,6 +254,22 @@
 .phase22 .subject-progress { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .phase22 [aria-current="page"].text-link { text-decoration: underline; text-underline-offset: 4px; }
 
+.personal-targets > progress { display:block; width:100%; margin:0 0 12px; accent-color:var(--accent); }
+.personal-empty { padding:14px 0; color:var(--muted); }
+.personal-target-list { display:grid; }
+.personal-target-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+.personal-target-copy { min-width:0; }
+.personal-target-copy strong { font-weight:580; }
+.personal-target-copy p { margin-top:3px; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+.personal-target-row[data-complete="true"] .personal-target-copy strong { color:var(--muted); text-decoration:line-through; }
+.personal-target-actions { display:flex; align-items:center; gap:12px; flex:none; }
+.personal-target-actions details { position:relative; }
+.personal-edit { min-width:min(82vw,330px); padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.personal-delete { margin-top:8px; color:#c43b32; background:none; border:0; padding:8px; }
+.personal-add { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:10px; border-top:1px solid var(--line); padding-top:14px; }
+.personal-add .primary-button { white-space:nowrap; }
+@media(max-width:650px) { .personal-add { grid-template-columns:1fr; } .personal-add button { width:100%; } .personal-target-row { align-items:flex-start; } }
+
 .workspace-summary-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .phase-subjects .subject-progress { display: grid; gap: .9rem; margin-top: .8rem; }
 .phase-subjects .subject-progress > div > div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }

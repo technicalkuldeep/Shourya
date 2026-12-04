@@ -16,6 +16,9 @@ import { SaveForm } from "./forms"
 import { TargetCompletion } from "./target-completion"
 import { AddTargets } from "./add-targets"
 import { Artwork, ChapterWorkspace } from "./workspaces"
+import { PersonalTargets } from "./personal-targets"
+import { listPersonalTargets } from "@/services/personal-targets"
+import { dailyProgress } from "@/lib/preparation/personal-targets"
 
 type Workspace = Awaited<ReturnType<typeof targetWorkspace>>
 const gkScope: Record<string, string> = {
@@ -93,12 +96,15 @@ export async function DailyTargets({ day, chapter, all }: { day?: string; chapte
   const ws = await targetWorkspace()
   const date = dateKey.safeParse(day).data ?? ws.today
   const rows = await goals(ws, date)
+  const personal = await listPersonalTargets(ws.owner, date)
   const subjects = ws.subjects.map(({ id, name }) => ({ id, name }))
   return <div className="prep-stack phase22">
     <header className="page-heading prep-heading"><div><p className="eyebrow">{date} · {ws.active?.name ?? "Preparation"}</p><h1>Daily Planner</h1></div><a className="primary-button compact-control" href="#target-builder">Add target</a></header>
     <div className="prep-links"><Link className="text-link" aria-current={!all ? "page" : undefined} href={"/dashboard/planner?day=" + date}>Active exam</Link><Link className="text-link" aria-current={all ? "page" : undefined} href={"/dashboard/planner?day=" + date + "&all=1"}>All targets</Link></div>
     <div className="planner-layout">
-      <TargetRows ws={ws} rows={all ? rows : activeGoals(ws, rows)} />
+      <div className="prep-stack"><TargetRows ws={ws} rows={all ? rows : activeGoals(ws, rows)} />
+        <PersonalTargets initial={personal.map(row => ({ ...row, _id: String(row._id), completedAt: row.completedAt?.toISOString() ?? null }))} day={date} />
+      </div>
       <section id="target-builder" className="surface prep-panel"><h2>Add study targets</h2><AddTargets key={ws.active?.id} subjects={subjects} chapters={ws.activeChapters} today={ws.today} initial={chapter} /></section>
     </div>
     {ws.preparationStart && date < ws.preparationStart && <p className="eyebrow">Earlier activity ? before {ws.preparationStart}</p>}
@@ -225,7 +231,11 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
   const marks = coverage(chapters, code)
   const completed = chapters.filter(row => row.percent === 100).length
   const activeToday = activeGoals(ws, today)
-  const done = activeToday.filter(row => row.data.percent === 100).length
+  const academicDone = activeToday.filter(row => row.data.percent === 100).length
+  const done = academicDone
+  const personalToday = await listPersonalTargets(ws.owner, ws.today)
+  const personalDone = personalToday.filter(row => row.completed).length
+  const productivity = dailyProgress(academicDone, activeToday.length, personalDone, personalToday.length)
   const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: ws.timezone }).format(new Date())
   const coverageLabel = code === "AFCAT" ? "Estimated Marks Covered" : "Expected questions covered"
   const value = marks.covered === null || !marks.configured ? "—" : Number(marks.covered.toFixed(2))
@@ -243,12 +253,17 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
       date, primary: ws.active && present(ws.active), secondary: secondary && present(secondary),
       coverage: typeof value === "number" ? value : null, coverageLabel,
       estimateSummary: marks.valid ? marks.configured + " of " + chapters.length + " chapters estimated" : "Allocation needs review",
-      streak: streak.current, done, total: activeToday.length, history: days.slice(-7),
+      streak: streak.current, done: productivity.done, total: productivity.total,
+      academicDone, academicTotal: activeToday.length,
+      personalDone, personalTotal: personalToday.length,
+      history: days.slice(-7),
       subjects: ws.subjects.map(row => {
         const items = chapters.filter(chapter => chapter.subject === row.id)
         return { id: row.id, name: row.name, percent: mean(items.map(chapter => chapter.percent)), done: items.filter(chapter => chapter.percent === 100).length, total: items.length }
       }),
-    }}>{activeToday.length ? <TargetRows ws={ws} rows={activeToday} editable={false} /> : undefined}</PreparationOverview>
+    }}>{activeToday.length ? <TargetRows ws={ws} rows={activeToday} editable={false} /> : undefined}
+      <PersonalTargets initial={personalToday.map(row => ({ ...row, _id: String(row._id), completedAt: row.completedAt?.toISOString() ?? null }))} day={ws.today} compact />
+    </PreparationOverview>
   }
   return <div className="prep-stack phase22">
     <header className="page-heading prep-heading"><div><p className="eyebrow">{date}{ws.active && mode !== "history" && " · " + ws.active.name}</p><h1>{mode === "progress" ? "Progress" : "Study History"}</h1></div>
