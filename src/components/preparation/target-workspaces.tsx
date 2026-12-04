@@ -267,8 +267,7 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
         return { id: row.id, name: row.name, percent: mean(items.map(chapter => chapter.percent)), done: items.filter(chapter => chapter.percent === 100).length, total: items.length }
       }),
     }}>
-      <DailyProductivity academicDone={academicDone} academicTotal={activeToday.length} personalDone={personalDone} personalTotal={personalToday.length} />
-      {activeToday.length ? <TargetRows ws={ws} rows={activeToday} editable={false} /> : undefined}
+      <TargetRows ws={ws} rows={activeToday} editable={false} />
       <PersonalTargets initial={personalToday.map(row => ({ ...row, _id: String(row._id), completedAt: row.completedAt?.toISOString() ?? null }))} day={ws.today} compact />
     </PreparationOverview>
   }

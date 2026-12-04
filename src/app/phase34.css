@@ -12,14 +12,15 @@
 .target-toggle { display:grid; grid-template-columns:18px minmax(0,1fr); gap:.45rem; white-space:nowrap; }
 .target-toggle input { margin:0; }
 .target-toggle span { min-width:0; }
-.target-group .target-row { border-radius:9px; padding:10px 12px; transition:background 150ms; }
-.target-group .target-row[data-complete="true"] { background:color-mix(in srgb,var(--accent) 6%,var(--surface)); }
+.target-group .target-row { border:0; border-top:1px solid var(--line); border-radius:0; padding:12px 0; transition:none; }
+.target-group .target-row[data-complete="true"] { background:transparent; }
+.target-group .target-row[data-complete="true"] > div:first-child h3 { color:var(--muted); text-decoration:line-through; }
 .target-row .text-link { text-underline-offset:3px; }
 @media (max-width:430px) {
   .target-row .target-row-actions { inline-size:100%; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .application-star .icon-button svg,.target-group .target-row { transition:none; }
+  .application-star .icon-button svg { transition:none; }
 }
 .application-table-scroll[data-overflow="false"] { overflow:visible; }
 .application-table [data-col="star"] { min-width:2.75rem; width:2.75rem; padding-inline:.35rem; }
