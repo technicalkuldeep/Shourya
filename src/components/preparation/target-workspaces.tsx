@@ -19,6 +19,7 @@ import { Artwork, ChapterWorkspace } from "./workspaces"
 import { PersonalTargets } from "./personal-targets"
 import { listPersonalTargets } from "@/services/personal-targets"
 import { dailyProgress } from "@/lib/preparation/personal-targets"
+import { DailyProductivity } from "./daily-productivity"
 
 type Workspace = Awaited<ReturnType<typeof targetWorkspace>>
 const gkScope: Record<string, string> = {
@@ -51,9 +52,9 @@ function TargetRows({ ws, rows, editable = true }: { ws: Workspace; rows: Prepar
     if (group) group.push(row)
     else groups.set(row.chapter, [row])
   }
-  return <section className="surface prep-panel target-list"><div className="prep-heading"><h2>Study targets</h2><strong>{done} / {rows.length} complete · {percent(done, rows.length)}%</strong></div>
-    <progress value={done} max={rows.length || 1} aria-label="Daily target completion" />
-    {!rows.length && <p>No targets scheduled.</p>}
+  return <section className="surface prep-panel target-list"><div className="prep-heading"><div><h2>Study targets</h2><p>{done} completed · {rows.length - done} pending</p></div><strong>{percent(done, rows.length)}%</strong></div>
+    <progress value={percent(done, rows.length)} max={100} aria-label="Academic target completion" />
+    {!rows.length && <p className="target-empty">No study targets scheduled for this date.</p>}
     {[...groups.values()].map(group => {
       const first = group[0]
       const chapter = ws.chapters.find(item => item.id === first.chapter)
@@ -97,12 +98,16 @@ export async function DailyTargets({ day, chapter, all }: { day?: string; chapte
   const date = dateKey.safeParse(day).data ?? ws.today
   const rows = await goals(ws, date)
   const personal = await listPersonalTargets(ws.owner, date)
+  const academicRows = all ? rows : activeGoals(ws, rows)
+  const academicDone = academicRows.filter(row => row.data.percent === 100).length
+  const personalDone = personal.filter(row => row.completed).length
   const subjects = ws.subjects.map(({ id, name }) => ({ id, name }))
   return <div className="prep-stack phase22">
     <header className="page-heading prep-heading"><div><p className="eyebrow">{date} · {ws.active?.name ?? "Preparation"}</p><h1>Daily Planner</h1></div><a className="primary-button compact-control" href="#target-builder">Add target</a></header>
     <div className="prep-links"><Link className="text-link" aria-current={!all ? "page" : undefined} href={"/dashboard/planner?day=" + date}>Active exam</Link><Link className="text-link" aria-current={all ? "page" : undefined} href={"/dashboard/planner?day=" + date + "&all=1"}>All targets</Link></div>
+    <DailyProductivity academicDone={academicDone} academicTotal={academicRows.length} personalDone={personalDone} personalTotal={personal.length} />
     <div className="planner-layout">
-      <div className="prep-stack"><TargetRows ws={ws} rows={all ? rows : activeGoals(ws, rows)} />
+      <div className="prep-stack"><TargetRows ws={ws} rows={academicRows} />
         <PersonalTargets initial={personal.map(row => ({ ...row, _id: String(row._id), completedAt: row.completedAt?.toISOString() ?? null }))} day={date} />
       </div>
       <section id="target-builder" className="surface prep-panel"><h2>Add study targets</h2><AddTargets key={ws.active?.id} subjects={subjects} chapters={ws.activeChapters} today={ws.today} initial={chapter} /></section>
@@ -261,7 +266,9 @@ export async function TargetOverview({ mode = "overview" }: { mode?: "overview" 
         const items = chapters.filter(chapter => chapter.subject === row.id)
         return { id: row.id, name: row.name, percent: mean(items.map(chapter => chapter.percent)), done: items.filter(chapter => chapter.percent === 100).length, total: items.length }
       }),
-    }}>{activeToday.length ? <TargetRows ws={ws} rows={activeToday} editable={false} /> : undefined}
+    }}>
+      <DailyProductivity academicDone={academicDone} academicTotal={activeToday.length} personalDone={personalDone} personalTotal={personalToday.length} />
+      {activeToday.length ? <TargetRows ws={ws} rows={activeToday} editable={false} /> : undefined}
       <PersonalTargets initial={personalToday.map(row => ({ ...row, _id: String(row._id), completedAt: row.completedAt?.toISOString() ?? null }))} day={ws.today} compact />
     </PreparationOverview>
   }

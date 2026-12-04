@@ -68,16 +68,15 @@
 .brief-secondary h3 { font-size: 1.3rem; }
 .brief-secondary small, .brief-secondary p { font-size: .73rem; color: var(--muted); }
 .brief-main { display: grid; grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr); gap: clamp(14px, 2.3vw, 35px); }
-.brief-agenda, .brief-insights { border-top: 1px solid var(--line); padding-top: .9rem; min-width: 0; }
+.brief-agenda { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.brief-insights { border-top: 1px solid var(--line); padding-top: .9rem; min-width: 0; }
 .brief-agenda h2, .brief-subjects h2, .brief-week h2 { font-size: clamp(1rem, 1.5vw, 1.35rem); }
 .brief-agenda header p, .brief-week p { color: var(--muted); font-size: .8rem; }
-.brief-goal { display: grid; place-items: center; width: 57px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--accent) var(--goal), var(--soft) 0); font-size: .83rem; }
-.brief-goal strong { display: grid; place-items: center; border-radius: inherit; width: 46px; aspect-ratio: 1; background: var(--canvas); }
-.brief-agenda .target-list { box-shadow: none; background: none; padding: 0; gap: 0; }
-.brief-agenda .target-list > :is(.prep-heading,progress) { display: none; }
-.brief-agenda .target-group { padding-top: .45rem; }
-.brief-agenda .target-row h3 { font-size: .86rem; font-weight: 550; }
-.brief-agenda .target-row { font-size: .79rem; }
+.brief-agenda .daily-productivity h2, .brief-agenda .target-list h2 { font-size: 23px; }
+.brief-agenda .target-list { gap: 10px; }
+.brief-agenda .target-list .target-group { padding-top: .45rem; }
+.brief-agenda .target-list .target-row h3 { font-size: .94rem; font-weight: 560; }
+.brief-agenda .target-list .target-row { font-size: .85rem; }
 .brief-planner { display: flex; justify-content: space-between; align-items: center; max-width: 290px; margin-top: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; font-weight: 630; background: var(--surface); transition: background var(--hover); }
 .brief-demo-tasks > div, .brief-empty { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .brief-demo-tasks small, .brief-empty { color: var(--muted); }

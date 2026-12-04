@@ -2,6 +2,7 @@
 import { ArrowRight, ArrowUpRight, CalendarDays, Flame } from "lucide-react"
 import { DefenceImage, type DefencePhotograph } from "@/components/defence"
 import { Ticker } from "@/components/dashboard/insights"
+import { DailyProductivity } from "@/components/preparation/daily-productivity"
 
 export type OverviewExam = { name: string; session?: string; countdown?: string; date?: string; progress: number; photo: DefencePhotograph }
 export type OverviewData = {
@@ -31,7 +32,6 @@ const demo: OverviewData = {
 export function PreparationOverview({ data = demo, children, concept = "editorial", illustrative = false }: {
   data?: OverviewData; children?: React.ReactNode; concept?: "editorial" | "productivity"; illustrative?: boolean
 }) {
-  const display = data.total ? Math.round(data.done / data.total * 100) : 0
   const maximum = Math.max(1, ...data.history.map(row => row.total))
   return <div className="briefing" data-concept={concept}>
     <header className="brief-heading"><div><p><CalendarDays size={14} />{data.date}</p><h1>Your preparation<span>.</span></h1></div>{illustrative && <small>Illustrative preparation data</small>}</header>
@@ -47,7 +47,7 @@ export function PreparationOverview({ data = demo, children, concept = "editoria
     </section>}
     <div className="brief-main">
       <section className="brief-agenda">
-        <header><div><h2>Today’s productivity</h2><p>{data.done} of {data.total} completed · {data.total - data.done} remaining</p>{data.academicTotal !== undefined && <small>Academic: {data.academicDone} / {data.academicTotal} · Personal: {data.personalDone} / {data.personalTotal}</small>}</div><div className="brief-goal" role="img" aria-label={display + "% complete"} style={{ "--goal": display + "%" } as React.CSSProperties}><strong>{display}%</strong></div></header>
+        <DailyProductivity academicDone={data.academicDone ?? data.done} academicTotal={data.academicTotal ?? data.total} personalDone={data.personalDone ?? 0} personalTotal={data.personalTotal ?? 0} />
         {children ?? (illustrative ? <div className="brief-demo-tasks"><div><small>Mathematics · Percentage</small><p>✓ Watch YouTube lecture</p><p>✓ Revise notes</p><p>○ Practice on Testbook</p></div><div><small>Reasoning · Blood Relation</small><p>✓ Practice questions from notes</p><p>○ Solve previous-year questions</p></div></div> : <p className="brief-empty">No targets planned for this examination today.</p>)}
         {!illustrative && <Link href="/dashboard/planner#target-builder" className="brief-planner">Plan today’s study <ArrowRight size={16} /></Link>}
       </section>
