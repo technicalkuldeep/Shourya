@@ -15,7 +15,14 @@ export function emailConfiguration() {
 }
 
 export type EmailMessage = { to: string; subject: string; text: string; html: string }
-export interface EmailDelivery { send(message: EmailMessage): Promise<void> }
+export interface EmailDelivery { send(message: EmailMessage): Promise<number> }
+
+export class EmailDeliveryError extends Error {
+  constructor(readonly category: "rejected" | "network" | "timeout", readonly status?: number) {
+    super("Email delivery unavailable")
+    this.name = "EmailDeliveryError"
+  }
+}
 
 export function brevoDelivery(config: NonNullable<ReturnType<typeof emailConfiguration>>, request = fetch): EmailDelivery {
   return {
@@ -34,9 +41,12 @@ export function brevoDelivery(config: NonNullable<ReturnType<typeof emailConfigu
           signal: AbortSignal.timeout(7000),
           redirect: "error",
         })
-        if (!response.ok) throw new Error("Rejected")
-      } catch {
-        throw new Error("Email delivery unavailable")
+        if (!response.ok) throw new EmailDeliveryError("rejected", response.status)
+        return response.status
+      } catch (error) {
+        if (error instanceof EmailDeliveryError) throw error
+        const name = error instanceof Error ? error.name : ""
+        throw new EmailDeliveryError(name === "TimeoutError" || name === "AbortError" ? "timeout" : "network")
       }
     },
   }

@@ -21,13 +21,15 @@ test("registration and recovery remain honest when email is not configured", asy
   await expect(page.getByLabel("Confirm password", { exact: true })).toHaveAttribute("autocomplete", "new-password")
   await page.getByLabel("Password", { exact: true }).fill("a long test password")
   await expect(page.getByText("Minimum length met.", { exact: false })).toBeVisible()
-  await page.goto("/login?view=reset")
-  await expect(page.getByRole("button", { name: "Update password" })).toBeDisabled()
+  await page.goto("/login?view=forgot")
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Send recovery code" })).toBeDisabled()
+  await expect(page.getByRole("link", { name: /administrator/i })).toHaveCount(0)
 })
 
 test("mobile verification and registration have no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const view of ["register", "verify", "forgot", "reset", "email"]) {
+  for (const view of ["register", "verify", "forgot", "email"]) {
     await page.goto("/login?view=" + view)
     await expect(page.locator("h1")).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)

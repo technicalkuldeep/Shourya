@@ -12,12 +12,13 @@ import { emailConfiguration } from "@/lib/auth/email"
 import "./access.css"
 
 export const metadata = { title: "Sign in", referrer: "no-referrer" }
-const views = new Set(["register", "email", "forgot", "reset", "verify", "admin-recovery"])
+export const maxDuration = 30
+const views = new Set(["register", "email", "forgot", "verify"])
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; view?: string; retry?: string }> }) {
   const { error, view: selected, retry } = await searchParams
   const view = selected && views.has(selected) ? selected as AuthView : "password"
-  if (!error && view !== "reset" && await currentAccount()) redirect("/dashboard")
+  if (!error && await currentAccount()) redirect("/dashboard")
   const emailEnabled = Boolean(emailConfiguration())
   const restart = retry === "1" ? "1" : "2"
 

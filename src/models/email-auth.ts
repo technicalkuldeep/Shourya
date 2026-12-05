@@ -10,6 +10,9 @@ type Challenge = {
   expiresAt: Date
   issuedAt: Date
   consumedAt: Date | null
+  verifiedAt?: Date | null
+  verificationDigest?: string
+  completedAt?: Date | null
   attempts: number
   accountId?: string
   sessionVersion?: number
@@ -24,6 +27,9 @@ const challenges = new Schema<Challenge>({
   issuedAt: { type: Date, required: true },
   expiresAt: { type: Date, required: true, expires: 0 },
   consumedAt: { type: Date, default: null },
+  verifiedAt: { type: Date, default: null },
+  verificationDigest: String,
+  completedAt: { type: Date, default: null },
   attempts: { type: Number, default: 0 },
   accountId: String,
   sessionVersion: Number,

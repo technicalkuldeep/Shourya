@@ -12,10 +12,9 @@ export const registrationInput = z.object({
   ...passwords,
 }).refine(input => input.password === input.confirmation)
 
-export const resetInput = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), ...passwords })
+export const resetInput = z.object({ challenge: z.string().uuid(), proof: z.string().regex(/^[a-f0-9]{64}$/), ...passwords })
   .refine(input => input.password === input.confirmation)
-export const adminResetInput = z.object({ challenge: z.string().uuid(), code: z.string().trim().regex(/^\d{6}$/), ...passwords })
-  .refine(input => input.password === input.confirmation)
+export const recoveryCodeInput = z.object({ challenge: z.string().uuid(), code: z.string().trim().regex(/^\d{6}$/) })
 
 export const passwordLoginInput = z.object({
   identifier: z.string().trim().toLowerCase().min(1).max(254),
