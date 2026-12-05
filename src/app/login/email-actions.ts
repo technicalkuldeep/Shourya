@@ -4,7 +4,7 @@ import { AuthError } from "next-auth"
 import { headers } from "next/headers"
 import { signIn } from "@/auth"
 import { requestAddress } from "@/services/auth-rate"
-import { requestEmailChallenge, resetPassword, verifyRegistration } from "@/services/local-auth"
+import { requestAdminRecovery, requestEmailChallenge, resetAdminPassword, resetPassword, verifyRegistration } from "@/services/local-auth"
 
 export type FormState = { status: "idle" | "notice" | "error" | "verified" | "challenge"; text?: string; challenge?: string }
 
@@ -18,12 +18,18 @@ export async function performAuthAction(_: FormState, form: FormData): Promise<F
       else await signIn("email-code", { challenge: values.challenge, code: values.code, redirectTo: "/dashboard" })
       return { status: "error", text: "Sign-in could not be completed." }
     }
-    if (operation === "verify" || operation === "reset") {
-      const success = operation === "reset"
-        ? await resetPassword(values, address)
+    if (operation === "verify" || operation === "reset" || operation === "admin-reset") {
+      const success = operation === "reset" ? await resetPassword(values, address)
+        : operation === "admin-reset" ? await resetAdminPassword(values, address)
         : typeof values.challenge === "string" && typeof values.code === "string" && await verifyRegistration(values.challenge, values.code, address)
-      if (success) return { status: "verified", text: operation === "reset" ? "Password updated. Sign in with your new password." : "Email verified. You can now sign in." }
-      return { status: "error", text: operation === "reset" ? "This reset link is invalid or expired, or the passwords do not match." : "This code is invalid or expired. Request a new code to try again." }
+      if (success) return { status: "verified", text: operation === "verify" ? "Email verified. You can now sign in." : "Password updated. Sign in with your new password." }
+      return { status: "error", text: operation === "reset" ? "This reset link is invalid or expired, or the passwords do not match." : "This code is invalid or expired, or the passwords do not match." }
+    }
+    if (operation === "admin-recovery") {
+      const result = await requestAdminRecovery(values, address)
+      if (result.status === "unavailable") return { status: "error", text: "Email delivery is currently unavailable." }
+      if (result.status === "invalid") return { status: "error", text: "Enter a valid email address." }
+      return { status: "challenge", text: "If the configured administrator account is eligible, a recovery code will arrive by email.", challenge: result.id }
     }
     if (operation === "register" || operation === "login" || operation === "forgot") {
       const result = await requestEmailChallenge(operation === "forgot" ? "reset" : operation, values, address)

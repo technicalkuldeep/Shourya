@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto"
 
-export type EmailPurpose = "register" | "login" | "reset"
+export type EmailPurpose = "register" | "login" | "reset" | "admin-reset"
 export const otpLifetime = 5 * 60_000
 export const resetLifetime = 20 * 60_000
 export const randomCode = () => String(randomInt(1_000_000)).padStart(6, "0")

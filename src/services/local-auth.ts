@@ -7,7 +7,7 @@ import { User } from "@/models/user"
 import { EmailChallenge } from "@/models/email-auth"
 import { brevoDelivery, emailConfiguration, type EmailMessage } from "@/lib/auth/email"
 import { authDigest, challengeId, dailyAllowance, openChallenge, otpLifetime, randomCode, resetLifetime, resetToken, type EmailPurpose } from "@/lib/auth/challenge"
-import { challengeIdInput, emailInput, otpInput, passwordLoginInput, registrationInput, resetInput } from "@/lib/auth/inputs"
+import { adminResetInput, challengeIdInput, emailInput, otpInput, passwordLoginInput, registrationInput, resetInput } from "@/lib/auth/inputs"
 import { hashPassword, verifyPassword } from "@/lib/auth/password"
 import { requestAddress, takeCooldown, takeLimit } from "./auth-rate"
 
@@ -18,7 +18,7 @@ const verified = { authMethod: "password" as const, emailVerifiedAt: { $type: "d
 let dummyHash: Promise<string> | undefined
 
 function makeMessage(to: string, purpose: EmailPurpose, code: string): EmailMessage {
-  const subject = { register: "Verify your Shourya email", login: "Your Shourya sign-in code", reset: "Reset your Shourya password" }[purpose]
+  const subject = { register: "Verify your Shourya email", login: "Your Shourya sign-in code", reset: "Reset your Shourya password", "admin-reset": "Your Shourya administrator recovery code" }[purpose]
   const resetUrl = new URL("/login?view=reset", env().AUTH_URL)
   if (purpose === "reset") resetUrl.hash = new URLSearchParams({ token: code }).toString()
   const instruction = purpose === "reset" ? `Open ${resetUrl.href} within 20 minutes.` : `Enter ${code} in Shourya within 5 minutes.`
@@ -84,17 +84,97 @@ export async function requestEmailChallenge(purpose: EmailPurpose, values: Recor
   return accepted
 }
 
+/** Admin recovery always returns the same shape, whether or not the configured account qualifies. */
+export async function requestAdminRecovery(values: Record<string, unknown>, address: string) {
+  const config = emailConfiguration()
+  const validEmail = emailInput.safeParse(values.email)
+  const id = challengeId()
+  if (!config || !validEmail.success) return { status: config ? "invalid" as const : "unavailable" as const }
+  const email = validEmail.data
+  if (!await takeLimit("email-ip", address, 20, hour) ||
+    !await takeLimit("email-recipient", email, 5, hour) ||
+    !await takeCooldown(email, minute)) return { status: "accepted" as const, id }
+
+  await connectDatabase()
+  await Promise.all([User.init(), EmailChallenge.init()])
+  const configuration = env()
+  const account = email === configuration.ADMIN_EMAIL
+    ? await User.findOne({ email: configuration.ADMIN_EMAIL, role: "ADMIN", authMethod: "google", googleId: { $not: /^local:/ }, emailVerifiedAt: { $type: "date" } }).select("sessionVersion").lean()
+    : null
+  if (account && await takeLimit("email-daily", "brevo", dailyAllowance(config.EMAIL_DAILY_LIMIT, "admin-reset"), day)) {
+    const code = randomCode()
+    const now = new Date()
+    const where: { email: string; purpose: EmailPurpose; issuedAt: { $lte: Date } } = { email, purpose: "admin-reset", issuedAt: { $lte: new Date(now.getTime() - minute) } }
+    try {
+      await EmailChallenge.updateOne(where, { $set: {
+      id,
+      digest: authDigest(config.EMAIL_OTP_SECRET, "admin-reset", id, code),
+      issuedAt: now,
+      expiresAt: new Date(now.getTime() + otpLifetime),
+      attempts: 0,
+      consumedAt: null,
+      accountId: account._id.toString(),
+      sessionVersion: account.sessionVersion ?? 0,
+      } }, { upsert: true })
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) return { status: "accepted" as const, id }
+      throw error
+    }
+    after(async () => {
+      try {
+        await brevoDelivery(config).send(makeMessage(email, "admin-reset", code))
+      } catch {
+        await EmailChallenge.updateOne({ id }, { $set: { expiresAt: new Date() } }).catch(() => {
+          console.error("Could not expire a failed email challenge")
+        })
+      }
+    })
+  }
+  return { status: "accepted" as const, id }
+}
+
 async function consumeCode(purpose: "register" | "login", id: string, code: string, address: string) {
   const config = emailConfiguration()
   const parsedCode = otpInput.safeParse(code)
   if (!config || !challengeIdInput.safeParse(id).success || !parsedCode.success) return null
   if (!await takeLimit("code-ip", address, 30, minute)) return null
+  await connectDatabase()
   const now = new Date()
   const filter = openChallenge(id, purpose, now)
   const digest = authDigest(config.EMAIL_OTP_SECRET, purpose, id, parsedCode.data)
   const challenge = await EmailChallenge.findOneAndUpdate({ ...filter, digest }, { $set: { consumedAt: now }, $unset: { pending: 1 } }, { returnDocument: "before" }).lean()
   if (!challenge) await EmailChallenge.updateOne(filter, { $inc: { attempts: 1 } })
   return challenge
+}
+
+export async function resetAdminPassword(input: Record<string, unknown>, address: string) {
+  const config = emailConfiguration()
+  const parsed = adminResetInput.safeParse(input)
+  if (!config || !parsed.success || !await takeLimit("reset-ip", address, 15, minute)) return false
+  await connectDatabase()
+  const now = new Date()
+  const digest = authDigest(config.EMAIL_OTP_SECRET, "admin-reset", parsed.data.challenge, parsed.data.code)
+  const filter = openChallenge(parsed.data.challenge, "admin-reset", now)
+  const challenge = await EmailChallenge.findOneAndUpdate({ ...filter, digest }, { $set: { consumedAt: now } }, { returnDocument: "before" }).lean()
+  if (!challenge) {
+    await EmailChallenge.updateOne(filter, { $inc: { attempts: 1 } })
+    return false
+  }
+  if (!challenge.accountId || typeof challenge.sessionVersion !== "number") return false
+  const passwordHash = await hashPassword(parsed.data.password)
+  const versionFilter = challenge.sessionVersion === 0
+    ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
+    : { sessionVersion: challenge.sessionVersion }
+  const result = await User.updateOne({
+    _id: challenge.accountId,
+    email: env().ADMIN_EMAIL,
+    role: "ADMIN",
+    authMethod: "google",
+    googleId: { $not: /^local:/ },
+    emailVerifiedAt: { $type: "date" },
+    ...versionFilter,
+  }, { $set: { passwordHash, passwordUpdatedAt: now }, $inc: { sessionVersion: 1 } })
+  return result.modifiedCount === 1
 }
 
 export async function verifyRegistration(id: string, code: string, address: string) {
@@ -121,6 +201,7 @@ export async function authorizePassword(input: Partial<Record<string, unknown>>,
   const { identifier, password } = result.data
   if (!await takeLimit("password-ip", requestAddress(request.headers), 30, minute)) return null
   if (!await takeLimit("password-identifier", identifier, 12, 15 * minute)) return null
+  await connectDatabase()
   const field = identifier.includes("@") ? "email" : "username"
   const accounts = await User.find({ emailVerifiedAt: { $type: "date" }, passwordHash: { $type: "string" }, [field]: identifier }).select("+passwordHash").limit(2).lean()
   const account = accounts.length === 1 ? accounts[0] : undefined
@@ -149,6 +230,7 @@ export async function resetPassword(input: Record<string, unknown>, address: str
   const config = emailConfiguration()
   const parsed = resetInput.safeParse(input)
   if (!config || !parsed.success || !await takeLimit("reset-ip", address, 15, minute)) return false
+  await connectDatabase()
   const digest = authDigest(config.EMAIL_OTP_SECRET, "reset", parsed.data.token)
   const pending = await EmailChallenge.findOne({ purpose: "reset", digest, consumedAt: null, expiresAt: { $gt: new Date() } }).lean()
   if (!pending?.accountId || typeof pending.sessionVersion !== "number") return false

@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react"
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp"
 import { performAuthAction, type FormState } from "@/app/login/email-actions"
 
-export type AuthView = "password" | "register" | "email" | "forgot" | "reset" | "verify"
+export type AuthView = "password" | "register" | "email" | "forgot" | "reset" | "verify" | "admin-recovery"
 const initial: FormState = { status: "idle" }
 function subscribeToHash(change: () => void) {
   window.addEventListener("hashchange", change)
@@ -22,7 +22,7 @@ function PasswordField({ name = "password", label = "Password", isNew = false, s
   return <div className="access-field">
     <label htmlFor={id}>{label}</label>
     <div className="password-control">
-      <input id={id} name={name} type={visible ? "text" : "password"} required minLength={isNew ? 15 : undefined} maxLength={256}
+      <input id={id} name={name} type={visible ? "text" : "password"} required minLength={isNew ? 6 : undefined} maxLength={256}
         autoComplete={isNew ? "new-password" : "current-password"} aria-describedby={showHint ? id + "-hint" : undefined}
         onChange={showHint ? event => setLength([...event.target.value].length) : undefined} />
       <button type="button" aria-label={visible ? "Hide " + label.toLowerCase() : "Show " + label.toLowerCase()} onClick={() => setVisible(!visible)} aria-controls={id}>
@@ -30,8 +30,8 @@ function PasswordField({ name = "password", label = "Password", isNew = false, s
       </button>
     </div>
     {showHint && <div className="password-hint">
-      <progress value={Math.min(length, 15)} max={15} aria-label="Minimum password length" />
-      <small id={id + "-hint"}>{length >= 15 ? "Minimum length met. Longer passphrases are welcome." : "Use at least 15 characters. A long passphrase works well."}</small>
+      <progress value={Math.min(length, 6)} max={6} aria-label="Minimum password length" />
+      <small id={id + "-hint"}>{length >= 6 ? "Minimum length met." : "Use at least 6 characters."}</small>
     </div>}
   </div>
 }
@@ -77,16 +77,36 @@ function Verification({ id, purpose, notice, restart, emailEnabled }: { id?: str
   </div>
 }
 
-const titles = { password: "Sign in", register: "Create your account", email: "Sign in with a code", forgot: "Reset your password", reset: "Set a new password", verify: "Verify your email" }
+function AdminRecoveryVerification({ id, notice }: { id: string; notice: FormState }) {
+  const [state, action, pending] = useActionState(performAuthAction, initial)
+  const codeId = useId()
+  if (state.status === "verified") return <div className="access-step"><h1>Password updated</h1><Feedback state={state} /><Link className="access-inline" href="/login">Sign in <ArrowRight size={15} /></Link></div>
+  return <div className="access-step">
+    <h1>Recover administrator password</h1>
+    <Feedback state={notice} />
+    <Feedback state={state} />
+    <form className="access-fields" action={action}>
+      <input type="hidden" name="operation" value="admin-reset" />
+      <input type="hidden" name="challenge" value={id} />
+      <label className="access-field" htmlFor={codeId}>Six-digit recovery code<input id={codeId} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required /></label>
+      <PasswordField label="New password" isNew showHint />
+      <PasswordField name="confirmation" label="Confirm password" isNew />
+      <Submit pending={pending}>Update password</Submit>
+    </form>
+  </div>
+}
+
+const titles = { password: "Sign in", register: "Create your account", email: "Sign in with a code", forgot: "Reset your password", reset: "Set a new password", verify: "Verify your email", "admin-recovery": "Administrator recovery" }
 
 export function AuthForms({ view, emailEnabled, restart }: { view: AuthView; emailEnabled: boolean; restart: string }) {
   const [state, action, pending] = useActionState(performAuthAction, initial)
   const token = useSyncExternalStore(subscribeToHash, () => new URLSearchParams(location.hash.slice(1)).get("token") ?? "", () => "")
   const isPassword = view === "password"
   const isRegister = view === "register"
+  if (view === "admin-recovery" && state.status === "challenge") return <AdminRecoveryVerification id={state.challenge ?? ""} notice={state} />
   const disabled = !isPassword && (!emailEnabled || (view === "reset" && !/^[a-f0-9]{64}$/.test(token)))
   const operation = view === "email" ? "login" : view
-  const submitLabel = { password: "Sign in", register: "Continue", email: "Request code", forgot: "Request reset link", reset: "Update password", verify: "Verify email" }[view]
+  const submitLabel = { password: "Sign in", register: "Continue", email: "Request code", forgot: "Request reset link", reset: "Update password", verify: "Verify email", "admin-recovery": "Request recovery code" }[view]
 
   if (view === "verify" || state.status === "challenge") return <Verification id={state.challenge} purpose={isRegister || view === "verify" ? "register" : "login"} notice={state.status === "challenge" ? state : undefined} restart={restart} emailEnabled={emailEnabled} />
 
@@ -112,6 +132,7 @@ export function AuthForms({ view, emailEnabled, restart }: { view: AuthView; ema
         {isPassword && <Link className="access-inline access-forgot" href="/login?view=forgot">Forgot password?</Link>}
         <Submit pending={pending} disabled={disabled}>{submitLabel}</Submit>
       </form>}
+    {view === "forgot" && <Link className="access-inline" href="/login?view=admin-recovery">Recover the administrator account with a code</Link>}
     {!isPassword && <Link className="access-inline access-back" href="/login"><ArrowLeft size={15} /> Back to sign in</Link>}
   </div>
 }

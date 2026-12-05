@@ -20,7 +20,7 @@ export async function verifyGoogleForCredentials() {
 export async function saveAccountCredentials(form: FormData) {
   const [account, session] = await Promise.all([requireAccount(), auth()])
   const parsed = accountCredentialInput.safeParse(Object.fromEntries(form))
-  if (!parsed.success) return "Use a valid username and matching passwords of at least 15 characters."
+  if (!parsed.success) return "Use a valid username and matching passwords of at least 6 characters."
   const owner = account._id.toString()
   if (!await takeLimit("credential-settings", owner, 8, 15 * 60_000)) return "Too many attempts. Try again later."
   await connectDatabase()

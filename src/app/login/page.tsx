@@ -12,7 +12,7 @@ import { emailConfiguration } from "@/lib/auth/email"
 import "./access.css"
 
 export const metadata = { title: "Sign in", referrer: "no-referrer" }
-const views = new Set(["register", "email", "forgot", "reset", "verify"])
+const views = new Set(["register", "email", "forgot", "reset", "verify", "admin-recovery"])
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; view?: string; retry?: string }> }) {
   const { error, view: selected, retry } = await searchParams

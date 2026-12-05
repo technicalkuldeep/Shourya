@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { registrationInput, usernameInput } from "../../src/lib/auth/inputs"
+import { accountCredentialInput, adminResetInput, registrationInput, resetInput, usernameInput } from "../../src/lib/auth/inputs"
 import { authDigest, dailyAllowance, openChallenge, randomCode, resetToken } from "../../src/lib/auth/challenge"
 import { hashPassword, verifyPassword } from "../../src/lib/auth/password"
 
 const m = vi.hoisted(() => ({
   userFind: vi.fn(), loginAccounts: vi.fn(), userCreate: vi.fn(), userFinish: vi.fn(), userUpdate: vi.fn(),
   write: vi.fn(), find: vi.fn(), consume: vi.fn(), available: vi.fn(), send: vi.fn(),
-  limit: vi.fn(), cooldown: vi.fn(), after: vi.fn(),
+  limit: vi.fn(), cooldown: vi.fn(), after: vi.fn(), connect: vi.fn(),
 }))
 
 vi.mock("server-only", () => ({}))
 vi.mock("next/server", () => ({ after: m.after }))
 vi.mock("@/lib/env", () => ({ env: () => ({ ADMIN_EMAIL: "admin@example.test", AUTH_URL: "https://example.test" }) }))
-vi.mock("@/lib/database/connect", () => ({ connectDatabase: vi.fn() }))
+vi.mock("@/lib/database/connect", () => ({ connectDatabase: m.connect }))
 vi.mock("@/models/user", () => ({ User: {
   init: vi.fn(), findOne: m.userFind, find: m.loginAccounts, create: m.userCreate, findOneAndUpdate: m.userFinish, updateOne: m.userUpdate,
 } }))
@@ -23,7 +23,7 @@ vi.mock("@/lib/auth/email", () => ({
 }))
 vi.mock("../../src/services/auth-rate", () => ({ takeLimit: m.limit, takeCooldown: m.cooldown, requestAddress: () => "127.0.0.1" }))
 
-import { authorizeOtp, authorizePassword, requestEmailChallenge, resetPassword, verifyRegistration } from "../../src/services/local-auth"
+import { authorizeOtp, authorizePassword, requestAdminRecovery, requestEmailChallenge, resetAdminPassword, resetPassword, verifyRegistration } from "../../src/services/local-auth"
 
 const secret = "test-only-hashing-secret"
 const id = "227e6703-7c3b-43f8-90f4-59746fb88a72"
@@ -60,7 +60,12 @@ describe("credential inputs", () => {
   })
 
   it("enforces length, confirmation and broad passphrase support", () => {
-    expect(registrationInput.safeParse({ ...registration, password: "x".repeat(14), confirmation: "x".repeat(14) }).success).toBe(false)
+    expect(registrationInput.safeParse({ ...registration, password: "123456", confirmation: "123456" }).success).toBe(true)
+    expect(registrationInput.safeParse({ ...registration, password: "12345", confirmation: "12345" }).success).toBe(false)
+    expect(accountCredentialInput.safeParse({ username: "learner", password: "123456", confirmation: "123456" }).success).toBe(true)
+    expect(resetInput.safeParse({ token: resetToken(), password: "123456", confirmation: "123456" }).success).toBe(true)
+    expect(adminResetInput.safeParse({ challenge: id, code: "123456", password: "123456", confirmation: "123456" }).success).toBe(true)
+    expect(adminResetInput.safeParse({ challenge: id, code: "123456", password: "12345", confirmation: "12345" }).success).toBe(false)
     expect(registrationInput.safeParse({ ...registration, password: "é".repeat(64), confirmation: "é".repeat(64) }).success).toBe(true)
     expect(registrationInput.safeParse({ ...registration, confirmation: password + "wrong" }).success).toBe(false)
   })
@@ -115,10 +120,40 @@ describe("account creation and credentials", () => {
     expect(m.userFinish).not.toHaveBeenCalled()
   })
 
-  it("signs in by normalized username and retains the account version", async () => {
+  it("establishes MongoDB before credential lookup in a cold auth handler and retains the account version", async () => {
     m.loginAccounts.mockReturnValue(loginQuery({ ...account, passwordHash: await hashPassword(password) }))
     m.userFinish.mockReturnValue(query(account))
     await expect(authorizePassword({ identifier: " LEARNER ", password }, request)).resolves.toMatchObject({ id: account._id, accountVersion: 2 })
+    expect(m.connect).toHaveBeenCalled()
+    m.userFinish.mockClear()
+    await authorizePassword({ identifier: "learner", password }, request)
+    expect(m.userFinish).toHaveBeenCalledTimes(1)
+    expect(m.userFinish.mock.calls[0][1]).not.toHaveProperty("$inc")
+    expect(m.connect.mock.invocationCallOrder.at(-1)).toBeLessThan(m.loginAccounts.mock.invocationCallOrder.at(-1)!)
+  })
+
+  it("authenticates the existing Google administrator with its stored password and preserves ADMIN", async () => {
+    const admin = { ...account, email: "admin@example.test", role: "ADMIN", authMethod: "google", passwordHash: await hashPassword("123456") }
+    m.loginAccounts.mockReturnValue(loginQuery(admin))
+    m.userFinish.mockReturnValue(query(admin))
+    await expect(authorizePassword({ identifier: "ADMIN@EXAMPLE.TEST", password: "123456" }, request)).resolves.toMatchObject({ id: admin._id, accountVersion: 2 })
+    expect(m.loginAccounts).toHaveBeenCalledWith({ email: "admin@example.test", emailVerifiedAt: { $type: "date" }, passwordHash: { $type: "string" } })
+    expect(m.userFinish).toHaveBeenCalledWith(expect.objectContaining({ _id: admin._id, authMethod: "google" }), { $set: { lastLogin: expect.any(Date) } }, { returnDocument: "after" })
+    expect(admin.role).toBe("ADMIN")
+  })
+
+  it("allows two independent device logins without rotating either session version", async () => {
+    const candidate = { ...account, passwordHash: await hashPassword(password) }
+    m.loginAccounts.mockReturnValue(loginQuery(candidate))
+    m.userFinish.mockReturnValue(query(candidate))
+    const [first, second] = await Promise.all([
+      authorizePassword({ identifier: account.email, password }, request),
+      authorizePassword({ identifier: account.email, password }, request),
+    ])
+    expect(first).toMatchObject({ id: account._id, accountVersion: account.sessionVersion })
+    expect(second).toMatchObject({ id: account._id, accountVersion: account.sessionVersion })
+    expect(m.userFinish).toHaveBeenCalledTimes(2)
+    expect(m.userFinish.mock.calls.every(([, update]) => !("$inc" in update))).toBe(true)
   })
 })
 
@@ -174,6 +209,41 @@ describe("email and reset challenges", () => {
     await expect(resetPassword(input, "fixture")).resolves.toBe(false)
     expect(m.userUpdate).toHaveBeenCalledTimes(1)
     expect(m.userUpdate).toHaveBeenCalledWith(expect.objectContaining({ sessionVersion: 2 }), { $set: { passwordHash: expect.stringMatching(/^\$argon2id/), passwordUpdatedAt: expect.any(Date) }, $inc: { sessionVersion: 1 } })
+  })
+
+  it("sends administrator recovery only to the configured verified Google admin and gives a generic response", async () => {
+    const admin = { _id: account._id, sessionVersion: 4 }
+    m.userFind.mockReturnValue(query(admin))
+    const result = await requestAdminRecovery({ email: " ADMIN@EXAMPLE.TEST " }, "fixture")
+    expect(result.status).toBe("accepted")
+    expect(m.userFind).toHaveBeenCalledWith({ email: "admin@example.test", role: "ADMIN", authMethod: "google", googleId: { $not: /^local:/ }, emailVerifiedAt: { $type: "date" } })
+    const saved = m.write.mock.calls[0][1].$set
+    expect(m.write.mock.calls[0][0]).toMatchObject({ email: "admin@example.test", purpose: "admin-reset" })
+    expect(saved).toMatchObject({ accountId: account._id, sessionVersion: 4, expiresAt: expect.any(Date) })
+    expect(saved.digest).not.toContain("123456")
+    expect(m.after).toHaveBeenCalledTimes(1)
+    await m.after.mock.calls[0][0]()
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ to: "admin@example.test" }))
+    m.userFind.mockReturnValue(query(null))
+    const unknown = await requestAdminRecovery({ email: "someone@example.test" }, "fixture")
+    expect(unknown.status).toBe("accepted")
+    expect(unknown).toHaveProperty("id")
+  })
+
+  it("consumes admin recovery OTP once, rejects expiry/reuse, and updates only the existing admin account", async () => {
+    const input = { challenge: id, code: "123456", password: "123456", confirmation: "123456" }
+    m.consume.mockReturnValueOnce(query(null)).mockReturnValueOnce(query({ id, accountId: account._id, sessionVersion: 3 }))
+    m.userUpdate.mockResolvedValue({ modifiedCount: 1 })
+    await expect(resetAdminPassword(input, "fixture")).resolves.toBe(false)
+    await expect(resetAdminPassword(input, "fixture")).resolves.toBe(true)
+    await expect(resetAdminPassword(input, "fixture")).resolves.toBe(false)
+    expect(m.userUpdate).toHaveBeenCalledWith(expect.objectContaining({ _id: account._id, email: "admin@example.test", role: "ADMIN", authMethod: "google", sessionVersion: 3 }), {
+      $set: { passwordHash: expect.stringMatching(/^\$argon2id/), passwordUpdatedAt: expect.any(Date) }, $inc: { sessionVersion: 1 },
+    })
+    expect(m.consume.mock.calls.at(-1)?.[0]).toMatchObject({ id, purpose: "admin-reset", attempts: { $lt: 5 }, consumedAt: null })
+    expect(m.write).toHaveBeenCalledWith(expect.objectContaining({ purpose: "admin-reset" }), { $inc: { attempts: 1 } })
+    expect(m.connect).toHaveBeenCalled()
+    expect(m.connect.mock.invocationCallOrder.at(-1)).toBeLessThan(m.consume.mock.invocationCallOrder.at(-1)!)
   })
 
   it("reports unconfigured delivery without reserving quota or touching accounts", async () => {
